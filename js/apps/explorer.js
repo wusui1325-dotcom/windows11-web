@@ -1,6 +1,8 @@
-import { listFolder, createFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261128i';
-import { ICONS } from '../icons.js?v=20261128i';
+import { getLang, onLangChange } from '../i18n.js?v=20261128j';
+import { listFolder, createFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261128j';
+import { ICONS } from '../icons.js?v=20261128j';
 
+const FOLDER_NAMES = { 'zh-TW': { Desktop:'桌面', Downloads:'下載', Documents:'文件', Pictures:'圖片', Music:'音樂', Videos:'影片', RecycleBin:'資源回收筒' }, 'zh-CN': { Desktop:'桌面', Downloads:'下载', Documents:'文档', Pictures:'图片', Music:'音乐', Videos:'视频', RecycleBin:'回收站' }, 'en': { Desktop:'Desktop', Downloads:'Downloads', Documents:'Documents', Pictures:'Pictures', Music:'Music', Videos:'Videos', RecycleBin:'Recycle Bin' } };
 const FOLDERS = [
   { id: 'Desktop', label: '桌面', icon: 'assets/icons/desktop.png' },
   { id: 'Downloads', label: '下載', icon: 'assets/icons/downloads.png' },
@@ -49,8 +51,8 @@ export function renderExplorer(body, win, openApp, opts = {}) {
 
   function render() {
     const fMeta = FOLDERS.find(f => f.id === curFolder) || FOLDERS[0];
-    win.setTitle(`${fMeta.label} - 檔案總管`);
-    pathBar.textContent = `本機  ›  ${fMeta.label}`;
+    win.setTitle(`${(FOLDER_NAMES[getLang()]||FOLDER_NAMES['zh-TW'])[fMeta.id]} - 檔案總管`);
+    pathBar.textContent = `本機  ›  ${(FOLDER_NAMES[getLang()]||FOLDER_NAMES['zh-TW'])[fMeta.id]}`;
 
     restoreBtn.classList.toggle('hidden', curFolder !== 'RecycleBin');
     emptyBtn.classList.toggle('hidden', curFolder !== 'RecycleBin');
@@ -60,7 +62,7 @@ export function renderExplorer(body, win, openApp, opts = {}) {
       const btn = document.createElement('button');
       btn.className = `exp-side-item ${f.id === curFolder ? 'active' : ''}`;
       btn.type = 'button';
-      btn.innerHTML = `<img src="${f.icon}" alt="" /><span>${f.label}</span>`;
+      btn.innerHTML = `<img src="${f.icon}" alt="" /><span>${(FOLDER_NAMES[getLang()]||FOLDER_NAMES['zh-TW'])[f.id]}</span>`;
       btn.onclick = () => { curFolder = f.id; selectedId = null; render(); };
       sidebar.appendChild(btn);
     });
@@ -118,7 +120,7 @@ export function renderExplorer(body, win, openApp, opts = {}) {
     render();
   };
 
-  const unsub = onFSChange(render);
-  win.onClose = unsub;
+  const unsub1 = onFSChange(render); const unsub2 = onLangChange(render);
+  win.onClose = () => { unsub1(); unsub2(); };
   render();
 }

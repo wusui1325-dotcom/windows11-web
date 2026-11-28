@@ -57,9 +57,10 @@ function makeProxyUrl(origin, rawUrl, baseUrl) {
 }
 
 function absolutizeSrcset(srcsetVal, baseUrl) {
+  if (!srcsetVal || /^\s*data:/i.test(srcsetVal)) return srcsetVal;
   return srcsetVal.split(',').map(part => {
     const segs = part.trim().split(/\s+/);
-    if (!segs[0]) return part;
+    if (!segs[0] || segs[0].startsWith('data:')) return part;
     segs[0] = toAbsoluteUrl(segs[0], baseUrl);
     return segs.join(' ');
   }).join(', ');
@@ -190,6 +191,7 @@ export default {
           let html = await upstream.text();
           html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, '');
           html = html.replace(/<meta[^>]+name=["']?referrer["']?[^>]*>/gi, '');
+          html = html.replace(/<source\b[^>]*data-empty[^>]*>/gi, '');
 
           // Keep images pointing directly to their absolute HTTPS CDN URLs with referrerpolicy="no-referrer"
           // so the USER'S browser fetches Apple/Wikipedia/GitHub images directly (zero Akamai/CF 403!)

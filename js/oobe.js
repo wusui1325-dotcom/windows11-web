@@ -1,5 +1,5 @@
-import { playStartupChime } from './sounds.js?v=20261128i';
-import { getLang, setLang, t } from './i18n.js?v=20261128i';
+import { playStartupChime } from './sounds.js?v=20261128j';
+import { getLang, setLang, t } from './i18n.js?v=20261128j';
 
 const OOBE_KEY = 'win11_wusper_oobe_done_v1';
 const USER_KEY = 'win11_wusper_user_v1';

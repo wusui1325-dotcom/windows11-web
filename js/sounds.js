@@ -79,12 +79,14 @@ export function playRestoreSound() {
   tone(380, 0, 0.12, 'sine', 0.06, 640);
 }
 
-// Clear, unmistakable Windows 11 Critical / Error double-chime (audible on tablet/laptop speakers!)
+// Real authentic Windows Critical Stop WAV sound (not synthesized!)
 export function playErrorSound() {
-  tone(466.16, 0, 0.16, 'triangle', 0.22, 415.3);
-  tone(349.23, 0.01, 0.18, 'sine', 0.18, 311.13);
-  tone(392.0, 0.16, 0.24, 'triangle', 0.22, 329.63);
-  tone(293.66, 0.17, 0.26, 'sine', 0.18, 261.63);
+  if (masterVolume <= 0.01) return;
+  try {
+    const audio = new Audio('assets/sounds/error.wav');
+    audio.volume = masterVolume;
+    audio.play().catch(() => {});
+  } catch {}
 }
 
 export function playRecycleSound() {

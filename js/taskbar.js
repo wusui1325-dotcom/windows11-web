@@ -1,9 +1,10 @@
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128i';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128i';
-import { setVolume, playClickSound } from './sounds.js?v=20261128i';
-import { ICONS } from './icons.js?v=20261128i';
-import { onSysInfoChange } from './sysinfo.js?v=20261128i';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261128i';
+import { t, getLang, onLangChange } from './i18n.js?v=20261128j';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128j';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128j';
+import { setVolume, playClickSound } from './sounds.js?v=20261128j';
+import { ICONS } from './icons.js?v=20261128j';
+import { onSysInfoChange } from './sysinfo.js?v=20261128j';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261128j';
 
 let calDate = new Date();
 let focusMins = 30;
@@ -33,16 +34,16 @@ export function initTaskbar(openApp) {
   // 1. Quick Settings Fluent SVG Icons
   const qsTilesEl = document.getElementById('qs-tiles');
   const qsDefs = [
-    { key: 'wifi', label: 'Wi-Fi', icon: ICONS.wifi, active: navigator.onLine },
-    { key: 'bluetooth', label: '藍牙', icon: ICONS.bluetooth, active: true },
-    { key: 'airplane', label: '飛航模式', icon: ICONS.airplane, active: false },
-    { key: 'nightlight', label: '夜間光線', icon: ICONS.nightlight, active: false },
-    { key: 'darkmode', label: '深色模式', icon: ICONS.darkmode, active: getTheme() === 'dark' },
-    { key: 'battery', label: '省電模式', icon: ICONS.battery, active: false }
+    { key: 'wifi', tKey: 'qsWifi', icon: ICONS.wifi, active: navigator.onLine },
+    { key: 'bluetooth', tKey: 'qsBt', icon: ICONS.bluetooth, active: true },
+    { key: 'airplane', tKey: 'qsAirplane', icon: ICONS.airplane, active: false },
+    { key: 'nightlight', tKey: 'qsNight', icon: ICONS.nightlight, active: false },
+    { key: 'darkmode', tKey: 'qsDark', icon: ICONS.darkmode, active: getTheme() === 'dark' },
+    { key: 'battery', tKey: 'qsBattery', icon: ICONS.battery, active: false }
   ];
-  qsTilesEl.innerHTML = qsDefs.map(t => `
-    <button class="qs-tile ${t.active ? 'active' : ''}" data-qs="${t.key}" type="button">
-      <div class="qs-tile-btn">${t.icon}</div><span class="qs-lbl">${t.label}</span>
+  qsTilesEl.innerHTML = qsDefs.map(item => `
+    <button class="qs-tile ${item.active ? 'active' : ''}" data-qs="${item.key}" type="button">
+      <div class="qs-tile-btn">${item.icon}</div><span class="qs-lbl" data-tkey="${item.tKey}">${t(item.tKey)}</span>
     </button>
   `).join('');
 
@@ -356,7 +357,32 @@ export function initTaskbar(openApp) {
     if (!e.target.closest('.flyout-panel') && !e.target.closest('.taskbar')) closeAllFlyouts();
   });
 
-  updateClock();
+  
+  function refreshTaskbarI18n() {
+    document.querySelectorAll('[data-tkey]').forEach(el => { el.textContent = t(el.dataset.tkey); });
+    const pp = document.getElementById('power-popup');
+    if (pp) {
+      pp.innerHTML = `
+        <button data-power="lock" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.lock}<span>${t('lock')}</span></button>
+        <button data-power="sleep" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.nightlight}<span>${t('sleep')}</span></button>
+        <button data-power="restart" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.refresh}<span>${t('restart')}</span></button>
+        <button data-power="shutdown" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.power}<span>${t('shutdown')}</span></button>
+      `;
+      pp.querySelectorAll('[data-power]').forEach(btn => { btn.onclick = () => { closeAllFlyouts(); triggerPowerAction(btn.dataset.power); }; });
+    }
+    const fBtn = document.getElementById('focus-start-btn');
+    if (fBtn && !focusTimerId) fBtn.textContent = t('focus');
+    const fMin = document.getElementById('focus-mins');
+    if (fMin && !focusTimerId) fMin.textContent = `${focusMins} ${t('mins')}`;
+    const recHdr = document.querySelectorAll('#start-main-view .start-section-header span')[1];
+    if (recHdr) recHdr.textContent = t('recommended');
+    const moreBtn = document.querySelector('#start-main-view [data-open-app="explorer"]');
+    if (moreBtn) moreBtn.textContent = t('more');
+    updateClock();
+  }
+  onLangChange(refreshTaskbarI18n);
+  refreshTaskbarI18n();
+
   setInterval(updateClock, 1000);
 
   // Real JS Heap / Active Windows telemetry in Widgets panel
@@ -376,7 +402,10 @@ function updateClock() {
   const is24h = getPrefs().clock24h;
   const timeStr = now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', hour12: !is24h });
   const dateStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
-  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  const lang = getLang();
+  const weekdays = lang === 'en'
+    ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    : ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
   const tbTime = document.getElementById('tb-time');
   const tbDate = document.getElementById('tb-date');
@@ -388,7 +417,7 @@ function updateClock() {
   if (lockDate) lockDate.textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
 
   const h = now.getHours();
-  const greet = h < 12 ? '早安' : h < 18 ? '午安' : '晚安';
+  const greet = lang === 'en' ? (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') : (h < 12 ? '早安' : h < 18 ? '午安' : '晚安');
   const wg = document.getElementById('widgets-time-greeting');
   const wd = document.getElementById('widgets-date-sub');
   const wc = document.getElementById('widget-cal-day');

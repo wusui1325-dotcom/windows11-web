@@ -1,7 +1,7 @@
-import { createFile, getAllImages } from '../fs.js?v=20261128i';
-import { setWallpaper, showToast } from '../desktop.js?v=20261128i';
-import { getWindows, closeWindow } from '../wm.js?v=20261128i';
-import { ICONS } from '../icons.js?v=20261128i';
+import { createFile, getAllImages } from '../fs.js?v=20261128j';
+import { setWallpaper, showToast } from '../desktop.js?v=20261128j';
+import { getWindows, closeWindow } from '../wm.js?v=20261128j';
+import { ICONS } from '../icons.js?v=20261128j';
 
 // 1. PAINT
 export function renderPaint(body) {

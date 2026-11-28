@@ -1,8 +1,8 @@
-import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261128i';
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128i';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128i';
-import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128i';
-import { ICONS } from './icons.js?v=20261128i';
+import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261128j';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128j';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128j';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128j';
+import { ICONS } from './icons.js?v=20261128j';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -324,20 +324,20 @@ export function initDesktop(openApp) {
   area.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     showContextMenu(e.clientX, e.clientY, [
-      { icon: ICONS.refresh, label: '重新整理', action: () => renderDesktopIcons() },
+      { icon: ICONS.refresh, label: t('refresh'), action: () => renderDesktopIcons() },
       'sep',
-      { icon: ICONS.globe, label: '開啟 Google Chrome', action: () => openAppFn('chrome') },
-      { icon: ICONS.terminal, label: '在終端機中開啟', action: () => openAppFn('terminal') },
-      { icon: ICONS.apps, label: '開啟 Microsoft Store', action: () => openAppFn('store') },
-      { icon: ICONS.forward, label: '執行 (Alt+R)', action: () => openAppFn('run') },
-      { icon: ICONS.file, label: '新增文字文件', action: () => {
+      { icon: ICONS.globe, label: t('openChrome'), action: () => openAppFn('chrome') },
+      { icon: ICONS.terminal, label: t('openTerminal'), action: () => openAppFn('terminal') },
+      { icon: ICONS.apps, label: t('openStore'), action: () => openAppFn('store') },
+      { icon: ICONS.forward, label: t('run') + ' (Alt+R)', action: () => openAppFn('run') },
+      { icon: ICONS.file, label: t('newTextFile'), action: () => {
         const f = createFile('Desktop', { name: `新增文件 ${Date.now().toString().slice(-3)}.txt`, type: 'text', content: '' });
         openAppFn('notepad', { folder: 'Desktop', file: f });
       }},
       'sep',
       { icon: ICONS.darkmode, label: getTheme() === 'dark' ? '切換至淺色模式' : '切換至深色模式', action: () => setTheme(getTheme() === 'dark' ? 'light' : 'dark') },
-      { icon: ICONS.personalize, label: '個人化', action: () => openAppFn('settings', { tab: 'personalize' }) },
-      { icon: ICONS.system, label: '顯示設定', action: () => openAppFn('settings', { tab: 'system' }) }
+      { icon: ICONS.personalize, label: t('personalize'), action: () => openAppFn('settings', { tab: 'personalize' }) },
+      { icon: ICONS.system, label: t('displaySettings'), action: () => openAppFn('settings', { tab: 'system' }) }
     ]);
   });
 

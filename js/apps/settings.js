@@ -1,14 +1,14 @@
-import { getLang, setLang, t, onLangChange } from '../i18n.js?v=20261128i';
+import { getLang, setLang, t, onLangChange } from '../i18n.js?v=20261128j';
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128i';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128i';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128i';
-import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128i';
-import { ICONS } from '../icons.js?v=20261128i';
-import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128i';
-import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128i';
+} from '../desktop.js?v=20261128j';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128j';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128j';
+import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128j';
+import { ICONS } from '../icons.js?v=20261128j';
+import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128j';
+import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128j';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },
@@ -74,7 +74,7 @@ export function renderSettings(body, win, opts = {}) {
         ? `${sys.battery.level}% (${sys.battery.charging ? '已插電' : '使用電池'})`
         : 'AC 電源';
       content.innerHTML = `
-        <h2 class="set-page-title">首頁</h2>
+        <h2 class="set-page-title">${t('setHome')}</h2>
         <div class="set-card" style="gap:18px;justify-content:flex-start;">
           <div style="width:110px;height:66px;border-radius:6px;background:url('${curWp}') center/cover;border:1px solid var(--border-strong);flex-shrink:0;"></div>
           <div style="flex:1;">
@@ -116,7 +116,7 @@ export function renderSettings(body, win, opts = {}) {
         : '此裝置未回報電池狀態（AC 供電）';
 
       content.innerHTML = `
-        <h2 class="set-page-title">系統</h2>
+        <h2 class="set-page-title">${t('setSystem')}</h2>
         <div class="set-card">
           <div><strong>顯示器</strong><small>螢幕解析度 ${sys.hardware.screen} · 視窗 ${sys.hardware.viewport} · 縮放比例 ${Math.round(sys.hardware.dpr * 100)}%</small></div>
           <button class="set-btn" id="set-nl-btn" type="button">切換夜間光線</button>
@@ -174,7 +174,7 @@ export function renderSettings(body, win, opts = {}) {
     } else if (activeTab === 'bluetooth') {
       const btActive = document.querySelector('[data-qs="bluetooth"]')?.classList.contains('active');
       content.innerHTML = `
-        <h2 class="set-page-title">藍牙與裝置</h2>
+        <h2 class="set-page-title">${t('setBt')}</h2>
         <div class="set-card">
           <div><strong>藍牙</strong><small>探索並連線至無線滑鼠、鍵盤與耳機</small></div>
           ${makeToggle(btActive, 'set-bt-tg')}
@@ -192,7 +192,7 @@ export function renderSettings(body, win, opts = {}) {
     } else if (activeTab === 'network') {
       const net = sys.network;
       content.innerHTML = `
-        <h2 class="set-page-title">網路與網際網路（真實連線資料）</h2>
+        <h2 class="set-page-title">${t('setNet')}</h2>
         <div class="set-card">
           <div><strong>網路狀態</strong><small>${net.online ? `已連線 · 類型：${net.type || 'online'} ${net.effectiveType ? '(' + net.effectiveType.toUpperCase() + ')' : ''}` : '目前無網際網路連線'}</small></div>
           <span style="color:${net.online ? '#107c10' : '#d13438'};font-weight:600;">${net.online ? '已連線' : '已離線'}</span>
@@ -210,7 +210,7 @@ export function renderSettings(body, win, opts = {}) {
       `;
     } else if (activeTab === 'personalize') {
       content.innerHTML = `
-        <h2 class="set-page-title">個人化</h2>
+        <h2 class="set-page-title">${t('setPers')}</h2>
         <div class="set-card">
           <div><strong>色彩模式</strong><small>在 Windows 11 淺色與深色模式間即時切換</small></div>
           <div style="display:flex;gap:8px;">
@@ -276,7 +276,7 @@ export function renderSettings(body, win, opts = {}) {
       });
     } else if (activeTab === 'accounts') {
       content.innerHTML = `
-        <h2 class="set-page-title">帳戶</h2>
+        <h2 class="set-page-title">${t('setAcc')}</h2>
         <div class="set-card" style="flex-direction:column;align-items:stretch;gap:12px;">
           <div><strong>本機使用者資訊</strong><small>變更會即時同步至鎖定畫面、開始功能表與終端機</small></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -316,7 +316,7 @@ export function renderSettings(body, win, opts = {}) {
       content.querySelectorAll('[data-setlang]').forEach(b => { b.onclick = () => { setLang(b.dataset.setlang); showToast(t('displayLangTitle'), b.textContent, 'assets/icons/settings.png'); render(); }; });
     } else if (activeTab === 'privacy') {
       content.innerHTML = `
-        <h2 class="set-page-title">隱私權與安全性</h2>
+        <h2 class="set-page-title">${t('setPriv')}</h2>
         <div class="set-card"><div><strong>Windows 安全性</strong><small>所有檔案與設定皆儲存於本機瀏覽器沙箱 (localStorage)，零遠端追蹤</small></div><span style="color:#107c10;font-weight:600;">安全</span></div>
         <div class="set-card"><div><strong>清除所有本機資料並重設系統</strong><small>清除虛擬檔案系統、已安裝的 Store 應用與設定並重新進入 OOBE</small></div><button class="set-btn" id="set-factory-reset" type="button">重設此電腦</button></div>
       `;
@@ -325,7 +325,7 @@ export function renderSettings(body, win, opts = {}) {
       };
     } else {
       content.innerHTML = `
-        <h2 class="set-page-title">Windows Update</h2>
+        <h2 class="set-page-title">${t('setUpd')}</h2>
         <div class="set-card"><div><strong>你使用的是最新版本</strong><small>Windows 11 24H2 (Build 26100.2454) · Web Edition</small></div><button class="set-btn primary" id="upd-check-btn" type="button">檢查更新</button></div>
         <div class="set-card" style="flex-direction:column;align-items:stretch;gap:8px;">
           <strong>更新記錄</strong>
