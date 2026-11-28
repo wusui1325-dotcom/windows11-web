@@ -1,6 +1,6 @@
-import { listFolder, createFile, updateFile, deleteFile } from '../fs.js?v=20261128k';
-import { getUserProfile } from '../oobe.js?v=20261128k';
-import { getWindows, closeWindow } from '../wm.js?v=20261128k';
+import { listFolder, createFile, updateFile, deleteFile } from '../fs.js?v=20261128l';
+import { getUserProfile } from '../oobe.js?v=20261128l';
+import { getWindows, closeWindow } from '../wm.js?v=20261128l';
 
 const VALID_FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'RecycleBin'];
 const COMMAND_LIST = [
@@ -8,7 +8,7 @@ const COMMAND_LIST = [
   'echo', 'grep', 'wc', 'sort', 'uniq', 'base64', 'sha256', 'find', 'tree',
   'df', 'free', 'uname', 'uptime', 'ps', 'tasklist', 'kill', 'env', 'export', 'which',
   'whoami', 'hostname', 'date', 'cal', 'curl', 'wget', 'ping', 'nslookup', 'dig', 'ipconfig', 'ifconfig',
-  'python', 'python3', 'node', 'js', 'calc', 'neofetch', 'winver', 'chrome', 'start', 'history', 'cls', 'clear', 'exit'
+  'python', 'python3', 'node', 'js', 'calc', 'neofetch', 'winver', 'chrome', 'start', 'history', 'cls', 'clear', 'bsod', 'exit'
 ];
 
 let pyodideInstance = null;
@@ -110,7 +110,7 @@ Copyright (C) Microsoft Corporation. All rights reserved.
                  winver, neofetch, chrome [url], start <app>, history, cls, exit`);
     } else if (cmd === 'cls' || cmd === 'clear') {
       out.textContent = '';
-    } else if (cmd === 'exit') {
+    } else if (cmd === 'bsod', 'exit') {
       closeWindow(win.id);
     } else if (cmd === 'pwd') {
       emit(`C:\\Users\\${user.name}\\${cwd}`);
@@ -382,6 +382,8 @@ Copyright (C) Microsoft Corporation. All rights reserved.
           emit(bodyText.slice(0, 2600) + (bodyText.length > 2600 ? '\n... (已截斷)' : ''));
         }
       }
+    } else if (cmd === 'bsod') {
+      if (window.Win11OS?.triggerBSOD) window.Win11OS.triggerBSOD();
     } else if (cmd === 'winver') {
       emit('Microsoft Windows 11 Pro Version 24H2 (OS Build 26100.2454) — windows.wusper.com');
     } else if (cmd === 'neofetch') {

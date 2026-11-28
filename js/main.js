@@ -1,18 +1,19 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128k';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128k';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128k';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128k';
-import { initSysInfo } from './sysinfo.js?v=20261128k';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128k';
-import { renderChrome } from './apps/chrome.js?v=20261128k';
-import { renderExplorer } from './apps/explorer.js?v=20261128k';
-import { renderSettings } from './apps/settings.js?v=20261128k';
-import { renderNotepad } from './apps/notepad.js?v=20261128k';
-import { renderCalculator } from './apps/calculator.js?v=20261128k';
-import { renderTerminal } from './apps/terminal.js?v=20261128k';
-import { renderStore } from './apps/store.js?v=20261128k';
-import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128k';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128k';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128l';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128l';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128l';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128l';
+import { initSysInfo } from './sysinfo.js?v=20261128l';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128l';
+import { renderChrome } from './apps/chrome.js?v=20261128l';
+import { renderExplorer } from './apps/explorer.js?v=20261128l';
+import { renderSettings } from './apps/settings.js?v=20261128l';
+import { renderNotepad } from './apps/notepad.js?v=20261128l';
+import { renderCalculator } from './apps/calculator.js?v=20261128l';
+import { renderTerminal } from './apps/terminal.js?v=20261128l';
+import { renderStore } from './apps/store.js?v=20261128l';
+import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261128l';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128l';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128l';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -140,6 +141,36 @@ const BUILTIN_APPS = {
     singleInstance: true,
     render: (body) => renderStickyNotes(body)
   },
+  camera: {
+    id: 'camera',
+    title: '相機',
+    icon: 'assets/icons/camera.png',
+    keywords: 'camera photo selfie 相機 拍照',
+    width: 780,
+    height: 540,
+    singleInstance: true,
+    render: (body, win) => renderCamera(body, win)
+  },
+  weather: {
+    id: 'weather',
+    title: '天氣',
+    icon: 'assets/icons/weather.png',
+    keywords: 'weather forecast temp 天氣 預報 氣溫',
+    width: 840,
+    height: 560,
+    singleInstance: true,
+    render: (body) => renderWeather(body)
+  },
+  recorder: {
+    id: 'recorder',
+    title: '錄音機',
+    icon: 'assets/icons/snip.png',
+    keywords: 'voice audio record mic 錄音 麥克風',
+    width: 480,
+    height: 460,
+    singleInstance: true,
+    render: (body, win) => renderVoiceRecorder(body, win)
+  },
   run: {
     id: 'run',
     title: '執行',
@@ -169,6 +200,7 @@ const BUILTIN_APPS = {
       const exec = () => {
         const v = inp.value.trim().toLowerCase();
         if (!v) return;
+        if (v === 'bsod') { triggerBSOD(); closeWindow(win.id); return; }
         const aliases = { cmd: 'terminal', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
         if (aliases[v]) openApp(aliases[v]);
         else if (getApp(v)) openApp(v);
@@ -201,7 +233,7 @@ export function openApp(appId, opts = {}) {
 
 // Register built-in apps & expose public OS SDK for Store / future extensions
 registerBuiltinApps(BUILTIN_APPS);
-window.Win11OS = { openApp, getApp, getAllApps, installStoreApp, uninstallStoreApp, showToast };
+window.Win11OS = { triggerBSOD,  openApp, getApp, getAllApps, installStoreApp, uninstallStoreApp, showToast };
 
 // Initialize OS Shell & Real Device Telemetry
 initDesktop(openApp);

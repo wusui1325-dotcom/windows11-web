@@ -1,4 +1,5 @@
-import { renderMinesweeper } from './apps/extras.js?v=20261128k';
+import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261128l';
+import { renderMinesweeper } from './apps/extras.js?v=20261128l';
 // Extensible Windows 11 App Registry & Microsoft Store Package Framework
 const STORE_INSTALLED_KEY = 'win11_wusper_store_apps_v1';
 
@@ -169,6 +170,28 @@ export const STORE_CATALOG = [
     height: 490
   },
   {
+    id: 'webapp-snake',
+    title: '經典貪食蛇',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '支援鍵盤與平板觸控方向鍵的經典貪食蛇，自動保存最高分。',
+    nativeType: 'snake',
+    width: 400,
+    height: 470
+  },
+  {
+    id: 'webapp-ttt',
+    title: '井字棋 AI 對戰',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '內建智慧 AI 的經典井字棋對戰遊戲。',
+    nativeType: 'ttt',
+    width: 360,
+    height: 440
+  },
+  {
     id: 'webapp-photopea',
     title: 'Photopea 影像編輯',
     category: '創作設計',
@@ -248,10 +271,12 @@ function buildWebAppEntry(pkg) {
     keywords: `${pkg.title} ${pkg.category || ''} ${pkg.publisher || ''} store app`,
     width: pkg.width || 980,
     height: pkg.height || 640,
-    render: (body) => {
+    render: (body, win) => {
       if (pkg.nativeType === 'vscode') return renderBuiltinVSCode(body);
       if (pkg.nativeType === '2048') return renderBuiltin2048(body);
       if (pkg.nativeType === 'minesweeper') return renderMinesweeper(body);
+      if (pkg.nativeType === 'snake') return renderSnake(body, win);
+      if (pkg.nativeType === 'ttt') return renderTicTacToe(body);
       const src = pkg.useProxy ? `/api/proxy?url=${encodeURIComponent(pkg.url)}` : pkg.url;
       body.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"></iframe>`;
     }

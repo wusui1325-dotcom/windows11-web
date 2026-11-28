@@ -1,5 +1,5 @@
-import { ICONS } from '../icons.js?v=20261128k';
-import { showToast } from '../desktop.js?v=20261128k';
+import { ICONS } from '../icons.js?v=20261128l';
+import { showToast } from '../desktop.js?v=20261128l';
 
 // ============================================================
 // 1. WINDOWS 11 MEDIA PLAYER (Real Visualizer + Local MP3 + Built-in Lo-Fi Synth)
