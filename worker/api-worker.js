@@ -1,5 +1,6 @@
 // Cloudflare Worker routed at windows.wusper.com/api/*
-// Full Chrome Proxy (HTML + CSS url() + <picture><source srcset> + <img> + Reader Mode + Net/DNS/Ping/Fetch)
+// Smart Image Loading: Resolves images to absolute URLs + no-referrer (direct from user's browser so Akamai/Apple/Wikimedia never 403!)
+// and ONLY falls back to /api/proxy?url=...&ref=... via onerror if a site blocks direct loading!
 
 const ALLOWED_ORIGINS = [
   'https://windows.wusper.com',
@@ -28,7 +29,7 @@ function isPrivateHost(hostname) {
 }
 
 function normalizeUrl(raw) {
-  let s = (raw || '').trim();
+  let s = (raw || '').trim().replace(/&amp;/g, '&');
   if (!s) return null;
   if (s.startsWith('//')) s = 'https:' + s;
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
@@ -42,35 +43,26 @@ function normalizeUrl(raw) {
   }
 }
 
-function makeProxyUrl(origin, rawUrl, baseUrl) {
+function toAbsoluteUrl(rawUrl, baseUrl) {
   if (!rawUrl) return rawUrl;
-  const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:') || trimmed.startsWith('#') || trimmed.includes('/api/proxy')) {
-    return trimmed;
-  }
-  try {
-    const abs = new URL(trimmed, baseUrl).href;
-    return `${origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(baseUrl)}`;
-  } catch {
-    return trimmed;
-  }
+  const s = rawUrl.trim().replace(/&amp;/g, '&');
+  if (!s || s.startsWith('data:') || s.startsWith('blob:') || s.startsWith('#')) return s;
+  try { return new URL(s, baseUrl).href; } catch { return s; }
 }
 
-function rewriteSrcset(origin, srcsetVal, baseUrl) {
+function makeProxyUrl(origin, rawUrl, baseUrl) {
+  const abs = toAbsoluteUrl(rawUrl, baseUrl);
+  if (!abs || abs.startsWith('data:') || abs.startsWith('blob:') || abs.startsWith('#') || abs.includes('/api/proxy')) return abs;
+  return `${origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(baseUrl)}`;
+}
+
+function absolutizeSrcset(srcsetVal, baseUrl) {
   return srcsetVal.split(',').map(part => {
     const segs = part.trim().split(/\s+/);
     if (!segs[0]) return part;
-    segs[0] = makeProxyUrl(origin, segs[0], baseUrl);
+    segs[0] = toAbsoluteUrl(segs[0], baseUrl);
     return segs.join(' ');
   }).join(', ');
-}
-
-function rewriteCssUrls(origin, cssText, cssBaseUrl) {
-  return cssText.replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, raw) => {
-    const s = raw.trim();
-    if (!s || s.startsWith('data:') || s.startsWith('#') || s.includes('/api/proxy')) return m;
-    return `url("${makeProxyUrl(origin, s, cssBaseUrl)}")`;
-  });
 }
 
 export default {
@@ -78,64 +70,41 @@ export default {
     const url = new URL(request.url);
     const cors = corsHeaders(request);
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: cors });
-    }
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-    // 1. /api/net
     if (url.pathname === '/api/net') {
       const cf = request.cf || {};
       return new Response(JSON.stringify({
         ip: request.headers.get('CF-Connecting-IP') || '0.0.0.0',
-        colo: cf.colo || 'HKG',
-        country: cf.country || 'HK',
-        city: cf.city || 'Hong Kong',
-        region: cf.region || '',
-        latitude: cf.latitude ? Number(cf.latitude) : 22.3193,
+        colo: cf.colo || 'HKG', country: cf.country || 'HK', city: cf.city || 'Hong Kong',
+        region: cf.region || '', latitude: cf.latitude ? Number(cf.latitude) : 22.3193,
         longitude: cf.longitude ? Number(cf.longitude) : 114.1694,
-        timezone: cf.timezone || 'Asia/Hong_Kong',
-        asn: cf.asn || 0,
+        timezone: cf.timezone || 'Asia/Hong_Kong', asn: cf.asn || 0,
         asOrganization: cf.asOrganization || 'Cloudflare Edge',
-        httpProtocol: cf.httpProtocol || 'HTTP/2',
-        tlsVersion: cf.tlsVersion || 'TLSv1.3'
-      }), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors }
-      });
+        httpProtocol: cf.httpProtocol || 'HTTP/2', tlsVersion: cf.tlsVersion || 'TLSv1.3'
+      }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
 
-    // 2. /api/dns
     if (url.pathname === '/api/dns') {
       const name = (url.searchParams.get('name') || '').trim();
       const type = (url.searchParams.get('type') || 'A').toUpperCase();
       if (!name) return new Response(JSON.stringify({ error: 'Missing name' }), { status: 400, headers: { 'Content-Type': 'application/json', ...cors } });
       try {
-        const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`, {
-          headers: { 'Accept': 'application/dns-json' }
-        });
+        const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`, { headers: { Accept: 'application/dns-json' } });
         return new Response(await r.text(), { headers: { 'Content-Type': 'application/json', ...cors } });
-      } catch (e) {
-        return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json', ...cors } });
-      }
+      } catch (e) { return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json', ...cors } }); }
     }
 
-    // 3. /api/ping
     if (url.pathname === '/api/ping') {
       const target = normalizeUrl(url.searchParams.get('host'));
       if (!target) return new Response(JSON.stringify({ error: 'Invalid host' }), { status: 400, headers: { 'Content-Type': 'application/json', ...cors } });
       const t0 = Date.now();
       try {
         const r = await fetch(target.toString(), { method: 'HEAD', redirect: 'follow' });
-        return new Response(JSON.stringify({ ok: true, host: target.hostname, status: r.status, rtt: Math.max(1, Date.now() - t0) }), {
-          headers: { 'Content-Type': 'application/json', ...cors }
-        });
-      } catch (e) {
-        return new Response(JSON.stringify({ ok: false, host: target.hostname, error: String(e), rtt: Date.now() - t0 }), {
-          headers: { 'Content-Type': 'application/json', ...cors }
-        });
-      }
+        return new Response(JSON.stringify({ ok: true, host: target.hostname, status: r.status, rtt: Math.max(1, Date.now() - t0) }), { headers: { 'Content-Type': 'application/json', ...cors } });
+      } catch (e) { return new Response(JSON.stringify({ ok: false, host: target.hostname, error: String(e), rtt: Date.now() - t0 }), { headers: { 'Content-Type': 'application/json', ...cors } }); }
     }
 
-    // 4. /api/fetch
     if (url.pathname === '/api/fetch') {
       const target = normalizeUrl(url.searchParams.get('url'));
       const method = (url.searchParams.get('method') || 'GET').toUpperCase() === 'HEAD' ? 'HEAD' : 'GET';
@@ -146,72 +115,53 @@ export default {
         const headers = {};
         for (const [k, v] of r.headers.entries()) headers[k] = v;
         const text = method === 'HEAD' ? '' : (await r.text()).slice(0, 8000);
-        return new Response(JSON.stringify({ status: r.status, statusText: r.statusText, url: r.url, rtt: Date.now() - t0, headers, body: text }), {
-          headers: { 'Content-Type': 'application/json', ...cors }
-        });
-      } catch (e) {
-        return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json', ...cors } });
-      }
+        return new Response(JSON.stringify({ status: r.status, statusText: r.statusText, url: r.url, rtt: Date.now() - t0, headers, body: text }), { headers: { 'Content-Type': 'application/json', ...cors } });
+      } catch (e) { return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: { 'Content-Type': 'application/json', ...cors } }); }
     }
 
-    // 5. /api/reader
     if (url.pathname === '/api/reader') {
       const target = normalizeUrl(url.searchParams.get('url'));
       if (!target) return new Response('Invalid URL', { status: 400 });
       try {
         const up = await fetch(target.toString(), {
           redirect: 'follow',
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            'Accept-Language': 'zh-TW,zh-HK;q=0.9,en;q=0.8'
-          }
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 'Accept-Language': 'zh-TW,zh-HK;q=0.9,en;q=0.8' }
         });
         const finalUrl = up.url || target.toString();
         let html = await up.text();
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() || target.hostname;
         let body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
-        body = body
-          .replace(/<script[\s\S]*?<\/script>/gi, '')
-          .replace(/<style[\s\S]*?<\/style>/gi, '')
-          .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
-          .replace(/<iframe[\s\S]*?<\/iframe>/gi, '');
-        body = body.replace(/(<img[^>]+)(?:data-src|src)=["']([^"']+)["']/gi, (m, pre, src) => `${pre}src="${makeProxyUrl(url.origin, src, finalUrl)}"`);
-        body = body.replace(/(<source[^>]+)srcset=["']([^"']+)["']/gi, (m, pre, ss) => `${pre}srcset="${rewriteSrcset(url.origin, ss, finalUrl)}"`);
-
+        body = body.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<noscript[\s\S]*?<\/noscript>/gi, '').replace(/<iframe[\s\S]*?<\/iframe>/gi, '');
+        body = body.replace(/(<img[^>]+)(?:data-src|src)=["']([^"']+)["']/gi, (m, pre, src) => `${pre}referrerpolicy="no-referrer" src="${toAbsoluteUrl(src, finalUrl)}"`);
         const readerHtml = `<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
-          <base href="${finalUrl.replace(/"/g, '&quot;')}">
-          <title>${title}</title>
-          <style>
-            body{font-family:'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:28px 24px 60px;line-height:1.75;color:#1e293b;background:#fcfcfc;font-size:15px;}
-            img{max-width:100%;height:auto;border-radius:8px;margin:12px 0;}
-            a{color:#0067c0;} h1,h2,h3{line-height:1.35;color:#0f172a;}
-            .reader-badge{font-size:12px;color:#64748b;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:20px;}
-          </style>
+          <base href="${finalUrl.replace(/"/g, '&quot;')}"><title>${title}</title>
+          <style>body{font-family:'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:28px 24px 60px;line-height:1.75;color:#1e293b;background:#fcfcfc;font-size:15px;}img{max-width:100%;height:auto;border-radius:8px;margin:12px 0;}a{color:#0067c0;}.reader-badge{font-size:12px;color:#64748b;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:20px;}</style>
           <script>
+            var CUR=${JSON.stringify(finalUrl)}, ORIGIN=${JSON.stringify(url.origin)};
+            window.addEventListener('error', function(e){
+              if(e.target && e.target.tagName==='IMG' && !e.target.dataset._fb){
+                e.target.dataset._fb='1';
+                e.target.src = ORIGIN + '/api/proxy?url=' + encodeURIComponent(e.target.src) + '&ref=' + encodeURIComponent(CUR);
+              }
+            }, true);
             document.addEventListener('click', function(e){
               var a = e.target.closest && e.target.closest('a[href]');
               if(!a) return;
               var h = a.getAttribute('href');
               if(!h || h.startsWith('#') || h.startsWith('javascript:')) return;
               e.preventDefault();
-              try { window.parent.postMessage({ type: 'win11-chrome-nav', url: new URL(h, ${JSON.stringify(finalUrl)}).href }, '*'); } catch(err){}
+              try { window.parent.postMessage({ type: 'win11-chrome-nav', url: new URL(h, CUR).href }, '*'); } catch(err){}
             }, true);
-            try { window.parent.postMessage({ type: 'win11-chrome-loaded', url: ${JSON.stringify(finalUrl)}, title: ${JSON.stringify(title)} }, '*'); } catch(e){}
+            try { window.parent.postMessage({ type: 'win11-chrome-loaded', url: CUR, title: ${JSON.stringify(title)} }, '*'); } catch(e){}
           </script>
-        </head><body>
-          <div class="reader-badge">Chrome 純淨閱讀模式 · 來源：${finalUrl}</div>
-          <h1>${title}</h1>
-          ${body}
-        </body></html>`;
+        </head><body><div class="reader-badge">Chrome 純淨閱讀模式 · 來源：${finalUrl}</div><h1>${title}</h1>${body}</body></html>`;
         return new Response(readerHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
       } catch (e) {
-        return new Response(`<html><body style="font-family:sans-serif;padding:32px;"><h2>閱讀模式載入失敗</h2><p>${String(e)}</p></body></html>`, {
-          status: 502, headers: { 'Content-Type': 'text/html; charset=utf-8' }
-        });
+        return new Response(`<html><body style="font-family:sans-serif;padding:32px;"><h2>閱讀模式載入失敗</h2><p>${String(e)}</p></body></html>`, { status: 502, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
     }
 
-    // 6. /api/proxy — Full HTML + CSS + <picture><source srcset> + <img> Proxy
+    // /api/proxy — Direct Client Image Loading (no-referrer, zero Akamai/CF 403!) + Automatic Proxy Fallback on error!
     if (url.pathname === '/api/proxy') {
       const target = normalizeUrl(url.searchParams.get('url'));
       if (!target) return new Response('Invalid URL', { status: 400 });
@@ -236,36 +186,20 @@ export default {
         outHeaders.set('Cache-Control', ct.startsWith('image/') || ct.includes('font') ? 'public, max-age=3600' : 'no-store');
         outHeaders.set('Access-Control-Allow-Origin', '*');
 
-        // Rewrite CSS url(...) so background-image hero banners (like Apple.com) load cleanly!
-        if (ct.includes('text/css')) {
-          const css = await upstream.text();
-          return new Response(rewriteCssUrls(url.origin, css, finalUrl), { status: upstream.status, headers: outHeaders });
-        }
-
         if (ct.includes('text/html')) {
           let html = await upstream.text();
           html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, '');
           html = html.replace(/<meta[^>]+name=["']?referrer["']?[^>]*>/gi, '');
 
-          // Rewrite <img src/data-src/data-original>
+          // Keep images pointing directly to their absolute HTTPS CDN URLs with referrerpolicy="no-referrer"
+          // so the USER'S browser fetches Apple/Wikipedia/GitHub images directly (zero Akamai/CF 403!)
           html = html.replace(/(<img\b[^>]*?\s)(src|data-src|data-original)=["']([^"']+)["']/gi, (m, pre, attr, val) => {
             if (attr.toLowerCase() !== 'src' && /\ssrc=/.test(pre)) return m;
-            return `${pre}src="${makeProxyUrl(url.origin, val, finalUrl)}"`;
+            return `${pre}referrerpolicy="no-referrer" src="${toAbsoluteUrl(val, finalUrl)}"`;
           });
-          // Rewrite srcset on <img> and <source> (fixes <picture> responsive hero images!)
           html = html.replace(/(<(?:img|source)\b[^>]*?\s)srcset=["']([^"']+)["']/gi, (m, pre, ss) => {
-            return `${pre}srcset="${rewriteSrcset(url.origin, ss, finalUrl)}"`;
+            return `${pre}srcset="${absolutizeSrcset(ss, finalUrl)}"`;
           });
-          // Rewrite <link rel="stylesheet" href="..."> so CSS background-image url() also gets proxied!
-          html = html.replace(/(<link\b[^>]*?rel=["'][^"']*stylesheet[^"']*["'][^>]*?\s)href=["']([^"']+)["']/gi, (m, pre, href) => {
-            return `${pre}href="${makeProxyUrl(url.origin, href, finalUrl)}"`;
-          });
-          html = html.replace(/(<link\b[^>]*?\s)href=["']([^"']+)["']([^>]*?rel=["'][^"']*stylesheet[^"']*["'])/gi, (m, pre, href, post) => {
-            return `${pre}href="${makeProxyUrl(url.origin, href, finalUrl)}"${post}`;
-          });
-          // Rewrite inline <style> and style="background-image: url(...)"
-          html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, css, b) => a + rewriteCssUrls(url.origin, css, finalUrl) + b);
-          html = html.replace(/style=(["'])([^"']*url\([^)]+\)[^"']*)\1/gi, (m, q, st) => `style=${q}${rewriteCssUrls(url.origin, st, finalUrl)}${q}`);
 
           const safeFinal = finalUrl.replace(/"/g, '&quot;');
           const inject = `
@@ -275,36 +209,24 @@ export default {
 (function(){
   var CUR = ${JSON.stringify(finalUrl)};
   var ORIGIN = ${JSON.stringify(url.origin)};
-  function proxyUrl(u){
-    if(!u || u.startsWith('data:') || u.startsWith('blob:') || u.indexOf('/api/proxy') !== -1) return u;
-    try { return ORIGIN + '/api/proxy?url=' + encodeURIComponent(new URL(u, CUR).href) + '&ref=' + encodeURIComponent(CUR); } catch(e){ return u; }
-  }
-  function fixImg(img){
-    if(!img || img.dataset._pf) return;
-    var s = img.getAttribute('src') || img.getAttribute('data-src');
-    if(s && !s.startsWith('data:') && !s.startsWith('blob:') && s.indexOf('/api/proxy') === -1){
-      img.dataset._pf = '1';
-      img.removeAttribute('srcset');
-      img.src = proxyUrl(s);
-    }
-  }
+  // ONLY proxy an image if direct browser loading actually fails (e.g. strict Referer hotlink protection)!
   window.addEventListener('error', function(e){
-    if(e.target && e.target.tagName === 'IMG') fixImg(e.target);
+    var el = e.target;
+    if (!el || el.tagName !== 'IMG' || el.dataset._pf) return;
+    var s = el.currentSrc || el.getAttribute('src') || el.getAttribute('data-src');
+    if (!s || s.startsWith('data:') || s.startsWith('blob:') || s.indexOf('/api/proxy') !== -1) return;
+    el.dataset._pf = '1';
+    el.removeAttribute('srcset');
+    try {
+      var abs = new URL(s, CUR).href;
+      el.src = ORIGIN + '/api/proxy?url=' + encodeURIComponent(abs) + '&ref=' + encodeURIComponent(CUR);
+    } catch(err){}
   }, true);
-  var mo = new MutationObserver(function(muts){
-    muts.forEach(function(m){
-      m.addedNodes.forEach(function(n){
-        if(n.tagName === 'IMG') fixImg(n);
-        else if(n.querySelectorAll) n.querySelectorAll('img').forEach(fixImg);
-      });
-    });
-  });
-  document.addEventListener('DOMContentLoaded', function(){
-    document.querySelectorAll('img').forEach(fixImg);
-    if(document.body) mo.observe(document.body, { childList: true, subtree: true });
+  function sendLoaded(){
     try { window.parent.postMessage({ type: 'win11-chrome-loaded', url: CUR, title: document.title }, '*'); } catch(e){}
-  });
-  try { window.parent.postMessage({ type: 'win11-chrome-loaded', url: CUR, title: document.title }, '*'); } catch(e){}
+  }
+  sendLoaded();
+  document.addEventListener('DOMContentLoaded', sendLoaded);
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if(!a) return;

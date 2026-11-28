@@ -1,6 +1,6 @@
-import { listFolder, createFile, updateFile, deleteFile } from '../fs.js?v=20261128h';
-import { getUserProfile } from '../oobe.js?v=20261128h';
-import { getWindows, closeWindow } from '../wm.js?v=20261128h';
+import { listFolder, createFile, updateFile, deleteFile } from '../fs.js?v=20261128i';
+import { getUserProfile } from '../oobe.js?v=20261128i';
+import { getWindows, closeWindow } from '../wm.js?v=20261128i';
 
 const VALID_FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos', 'RecycleBin'];
 const COMMAND_LIST = [

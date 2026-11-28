@@ -1,7 +1,8 @@
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128h';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128h';
-import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128h';
-import { ICONS } from './icons.js?v=20261128h';
+import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261128i';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128i';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128i';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128i';
+import { ICONS } from './icons.js?v=20261128i';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -223,6 +224,8 @@ export function initDesktop(openApp) {
   setAccent(getAccent());
   setWallpaper(getWallpaper());
   applyPrefs();
+  applyStaticTranslations();
+  onLangChange(() => renderDesktopIcons());
 
   const oobeBar = document.getElementById('oobe-bottom-bar');
   if (oobeBar) {
@@ -350,14 +353,14 @@ export function renderDesktopIcons() {
   const desktopFiles = listFolder('Desktop');
 
   const fixedIcons = [
-    { name: '本機', icon: 'assets/icons/thispc.png', action: () => openAppFn('explorer', { folder: 'Documents' }) },
-    { name: '資源回收筒', icon: binItems.length ? 'assets/icons/bin-full.png' : 'assets/icons/bin-empty.png', action: () => openAppFn('explorer', { folder: 'RecycleBin' }) },
+    { name: t('thisPc'), icon: 'assets/icons/thispc.png', action: () => openAppFn('explorer', { folder: 'Documents' }) },
+    { name: t('recycleBin'), icon: binItems.length ? 'assets/icons/bin-full.png' : 'assets/icons/bin-empty.png', action: () => openAppFn('explorer', { folder: 'RecycleBin' }) },
     { name: 'Google Chrome', icon: 'assets/icons/chrome.svg', action: () => openAppFn('chrome') },
-    { name: '檔案總管', icon: 'assets/icons/explorer.png', action: () => openAppFn('explorer') },
+    { name: t('explorer'), icon: 'assets/icons/explorer.png', action: () => openAppFn('explorer') },
     { name: 'Microsoft Store', icon: 'assets/icons/store.png', action: () => openAppFn('store') },
-    { name: '系統設定', icon: 'assets/icons/settings.png', action: () => openAppFn('settings') },
-    { name: '終端機', icon: 'assets/icons/terminal.png', action: () => openAppFn('terminal') },
-    { name: '小畫家', icon: 'assets/icons/paint.png', action: () => openAppFn('paint') }
+    { name: t('settings'), icon: 'assets/icons/settings.png', action: () => openAppFn('settings') },
+    { name: t('terminal'), icon: 'assets/icons/terminal.png', action: () => openAppFn('terminal') },
+    { name: t('paint'), icon: 'assets/icons/paint.png', action: () => openAppFn('paint') }
   ];
 
   container.innerHTML = '';

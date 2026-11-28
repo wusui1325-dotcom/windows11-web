@@ -1,5 +1,5 @@
-import { listFolder, createFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261128h';
-import { ICONS } from '../icons.js?v=20261128h';
+import { listFolder, createFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261128i';
+import { ICONS } from '../icons.js?v=20261128i';
 
 const FOLDERS = [
   { id: 'Desktop', label: '桌面', icon: 'assets/icons/desktop.png' },

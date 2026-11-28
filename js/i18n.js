@@ -1,0 +1,282 @@
+// Multi-language i18n module: Traditional Chinese (zh-TW), Simplified Chinese (zh-CN), English (en)
+const LANG_KEY = 'win11_wusper_lang_v1';
+
+const DICT = {
+  'zh-TW': {
+    langName: '繁體中文',
+    search: '搜尋',
+    searchPlaceholder: '搜尋應用程式、設定與文件',
+    pinned: '已釘選',
+    allApps: '所有應用程式 ›',
+    back: '‹ 返回',
+    recommended: '建議',
+    more: '更多 ›',
+    notifications: '通知',
+    clearAll: '全部清除',
+    noNotifs: '沒有新通知',
+    focus: '專注',
+    stop: '停止',
+    mins: '分鐘',
+    lockHint: '按一下或按任意鍵以解鎖',
+    signIn: '登入',
+    pinPlaceholder: 'PIN 或直接按登入',
+    replayOobe: '重播 OOBE',
+    thisPc: '本機',
+    recycleBin: '資源回收筒',
+    explorer: '檔案總管',
+    settings: '系統設定',
+    terminal: '終端機',
+    paint: '小畫家',
+    notepad: '記事本',
+    calculator: '小算盤',
+    photos: '相片',
+    clock: '時鐘',
+    taskmanager: '工作管理員',
+    run: '執行',
+    qsWifi: 'Wi-Fi',
+    qsBt: '藍牙',
+    qsAirplane: '飛航模式',
+    qsNight: '夜間光線',
+    qsDark: '深色模式',
+    qsBattery: '省電模式',
+    lock: '鎖定',
+    sleep: '睡眠',
+    restart: '重新啟動',
+    shutdown: '關機',
+    refresh: '重新整理',
+    personalize: '個人化',
+    displaySettings: '顯示設定',
+    newTextFile: '新增文字文件',
+    openTerminal: '在終端機中開啟',
+    openChrome: '開啟 Google Chrome',
+    openStore: '開啟 Microsoft Store',
+    setHome: '首頁',
+    setSystem: '系統',
+    setBt: '藍牙與裝置',
+    setNet: '網路與網際網路',
+    setPers: '個人化',
+    setApps: '應用程式',
+    setAcc: '帳戶',
+    setTime: '時間與語言',
+    setPriv: '隱私權與安全性',
+    setUpd: 'Windows Update',
+    displayLangTitle: 'Windows 顯示語言',
+    displayLangSub: '在繁體中文、简体中文與 English 間即時切換系統介面語言',
+    oobeLangTitle: '選擇你的系統語言',
+    oobeLangSub: '選擇 Windows 11 介面與開機引導要使用的顯示語言。',
+    oobeRegionTitle: '這是正確的國家或地區嗎？',
+    oobeRegionSub: '這將會用來設定你的時區、語言與系統地區偏好。',
+    oobeKbTitle: '這是正確的鍵盤配置或輸入法嗎？',
+    oobeKbSub: '你隨時可以在工作列右下角切換輸入法。',
+    oobeUserTitle: '設定你的 Windows 11 帳戶',
+    oobeUserSub: '輸入要顯示在登入畫面與開始功能表的使用者名稱。',
+    oobePrivTitle: '選擇你裝置的隱私權設定',
+    oobePrivSub: '你可以自訂以下體驗選項，隨時都能在「設定」中更改。',
+    oobeYes: '是',
+    oobeNext: '下一步',
+    oobeAccept: '接受',
+    oobeBack: '上一步',
+    oobeSkip: '略過引導',
+    oobeHi: ['嗨', '正在為你準備就緒', '這可能需要幾分鐘的時間', '就快好了'],
+    oobeFooter: '請勿關閉你的電腦'
+  },
+  'zh-CN': {
+    langName: '简体中文',
+    search: '搜索',
+    searchPlaceholder: '搜索应用、设置和文档',
+    pinned: '已固定',
+    allApps: '所有应用 ›',
+    back: '‹ 返回',
+    recommended: '推荐',
+    more: '更多 ›',
+    notifications: '通知',
+    clearAll: '全部清除',
+    noNotifs: '没有新通知',
+    focus: '专注',
+    stop: '停止',
+    mins: '分钟',
+    lockHint: '单击或按任意键解锁',
+    signIn: '登录',
+    pinPlaceholder: 'PIN 或直接点击登录',
+    replayOobe: '重播 OOBE',
+    thisPc: '此电脑',
+    recycleBin: '回收站',
+    explorer: '文件资源管理器',
+    settings: '系统设置',
+    terminal: '终端',
+    paint: '画图',
+    notepad: '记事本',
+    calculator: '计算器',
+    photos: '照片',
+    clock: '时钟',
+    taskmanager: '任务管理器',
+    run: '运行',
+    qsWifi: 'WLAN',
+    qsBt: '蓝牙',
+    qsAirplane: '飞行模式',
+    qsNight: '夜间模式',
+    qsDark: '深色模式',
+    qsBattery: '节电模式',
+    lock: '锁定',
+    sleep: '睡眠',
+    restart: '重启',
+    shutdown: '关机',
+    refresh: '刷新',
+    personalize: '个性化',
+    displaySettings: '显示设置',
+    newTextFile: '新建文本文档',
+    openTerminal: '在终端中打开',
+    openChrome: '打开 Google Chrome',
+    openStore: '打开 Microsoft Store',
+    setHome: '主页',
+    setSystem: '系统',
+    setBt: '蓝牙和其他设备',
+    setNet: '网络和 Internet',
+    setPers: '个性化',
+    setApps: '应用',
+    setAcc: '账户',
+    setTime: '时间和语言',
+    setPriv: '隐私和安全性',
+    setUpd: 'Windows 更新',
+    displayLangTitle: 'Windows 显示语言',
+    displayLangSub: '在繁體中文、简体中文与 English 之间即时切换系统界面语言',
+    oobeLangTitle: '选择你的系统语言',
+    oobeLangSub: '选择 Windows 11 界面与开机引导使用的显示语言。',
+    oobeRegionTitle: '这是正确的国家或地区吗？',
+    oobeRegionSub: '这将用于设置你的时区、语言与地区偏好。',
+    oobeKbTitle: '这是正确的键盘布局或输入法吗？',
+    oobeKbSub: '你随时可以在任务栏右下角切换输入法。',
+    oobeUserTitle: '设置你的 Windows 11 账户',
+    oobeUserSub: '输入要显示在登录界面与开始菜单的用户名。',
+    oobePrivTitle: '为你的设备选择隐私设置',
+    oobePrivSub: '你可以自定义以下体验选项，随时在“设置”中更改。',
+    oobeYes: '是',
+    oobeNext: '下一步',
+    oobeAccept: '接受',
+    oobeBack: '上一步',
+    oobeSkip: '跳过引导',
+    oobeHi: ['嗨', '正在为你准备就绪', '这可能需要几分钟时间', '马上就好'],
+    oobeFooter: '请勿关闭你的电脑'
+  },
+  'en': {
+    langName: 'English',
+    search: 'Search',
+    searchPlaceholder: 'Search for apps, settings, and documents',
+    pinned: 'Pinned',
+    allApps: 'All apps ›',
+    back: '‹ Back',
+    recommended: 'Recommended',
+    more: 'More ›',
+    notifications: 'Notifications',
+    clearAll: 'Clear all',
+    noNotifs: 'No new notifications',
+    focus: 'Focus',
+    stop: 'Stop',
+    mins: 'mins',
+    lockHint: 'Click or press any key to unlock',
+    signIn: 'Sign in',
+    pinPlaceholder: 'PIN or click Sign in',
+    replayOobe: 'Replay OOBE',
+    thisPc: 'This PC',
+    recycleBin: 'Recycle Bin',
+    explorer: 'File Explorer',
+    settings: 'Settings',
+    terminal: 'Terminal',
+    paint: 'Paint',
+    notepad: 'Notepad',
+    calculator: 'Calculator',
+    photos: 'Photos',
+    clock: 'Clock',
+    taskmanager: 'Task Manager',
+    run: 'Run',
+    qsWifi: 'Wi-Fi',
+    qsBt: 'Bluetooth',
+    qsAirplane: 'Airplane mode',
+    qsNight: 'Night light',
+    qsDark: 'Dark mode',
+    qsBattery: 'Energy saver',
+    lock: 'Lock',
+    sleep: 'Sleep',
+    restart: 'Restart',
+    shutdown: 'Shut down',
+    refresh: 'Refresh',
+    personalize: 'Personalize',
+    displaySettings: 'Display settings',
+    newTextFile: 'New Text Document',
+    openTerminal: 'Open in Terminal',
+    openChrome: 'Open Google Chrome',
+    openStore: 'Open Microsoft Store',
+    setHome: 'Home',
+    setSystem: 'System',
+    setBt: 'Bluetooth & devices',
+    setNet: 'Network & internet',
+    setPers: 'Personalization',
+    setApps: 'Apps',
+    setAcc: 'Accounts',
+    setTime: 'Time & language',
+    setPriv: 'Privacy & security',
+    setUpd: 'Windows Update',
+    displayLangTitle: 'Windows display language',
+    displayLangSub: 'Instantly switch system UI between 繁體中文, 简体中文, and English',
+    oobeLangTitle: 'Choose your language',
+    oobeLangSub: 'Select the display language for Windows 11 and setup.',
+    oobeRegionTitle: 'Is this the right country or region?',
+    oobeRegionSub: 'This sets your time zone and regional preferences.',
+    oobeKbTitle: 'Is this the right keyboard layout?',
+    oobeKbSub: 'You can switch input methods anytime from the taskbar.',
+    oobeUserTitle: 'Set up your Windows 11 account',
+    oobeUserSub: 'Enter the name shown on the lock screen and Start menu.',
+    oobePrivTitle: 'Choose privacy settings for your device',
+    oobePrivSub: 'Customize your preferences below; change them anytime in Settings.',
+    oobeYes: 'Yes',
+    oobeNext: 'Next',
+    oobeAccept: 'Accept',
+    oobeBack: 'Back',
+    oobeSkip: 'Skip setup',
+    oobeHi: ['Hi', 'Getting things ready for you', 'This might take a few minutes', 'Almost there'],
+    oobeFooter: "Don't turn off your PC"
+  }
+};
+
+const listeners = new Set();
+
+export function getLang() {
+  const saved = localStorage.getItem(LANG_KEY);
+  return DICT[saved] ? saved : 'zh-TW';
+}
+
+export function setLang(code) {
+  if (!DICT[code]) return;
+  localStorage.setItem(LANG_KEY, code);
+  document.documentElement.lang = code === 'en' ? 'en' : code === 'zh-CN' ? 'zh-CN' : 'zh-Hant';
+  applyStaticTranslations();
+  listeners.forEach(fn => { try { fn(code); } catch {} });
+}
+
+export function t(key) {
+  const l = getLang();
+  return DICT[l]?.[key] ?? DICT['zh-TW'][key] ?? key;
+}
+
+export function onLangChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function applyStaticTranslations() {
+  const setText = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
+  setText('#tb-search-btn span', t('search'));
+  const sInp = document.getElementById('start-search-input');
+  if (sInp) sInp.placeholder = t('searchPlaceholder');
+  setText('#start-main-view .start-section-header span', t('pinned'));
+  setText('#start-all-apps-btn', t('allApps'));
+  setText('#start-back-btn', t('back'));
+  setText('#clear-notifs-btn', t('clearAll'));
+  setText('.notif-header span', t('notifications'));
+  setText('.lock-hint', t('lockHint'));
+  setText('#login-signin-btn', t('signIn'));
+  const pInp = document.getElementById('login-pin-input');
+  if (pInp) pInp.placeholder = t('pinPlaceholder');
+  setText('#lock-replay-oobe', t('replayOobe'));
+  setText('.oobe-hi-footer', t('oobeFooter'));
+}

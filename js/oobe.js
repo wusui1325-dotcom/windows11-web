@@ -1,4 +1,5 @@
-import { playStartupChime } from './sounds.js?v=20261128h';
+import { playStartupChime } from './sounds.js?v=20261128i';
+import { getLang, setLang, t } from './i18n.js?v=20261128i';
 
 const OOBE_KEY = 'win11_wusper_oobe_done_v1';
 const USER_KEY = 'win11_wusper_user_v1';
@@ -67,18 +68,15 @@ export function runBootSequence({ forceOobe = false, onComplete }) {
   const needOobe = forceOobe || !isOobeDone();
 
   setTimeout(() => {
-    if (needOobe) bootText.textContent = '請稍候...';
+    if (needOobe) bootText.textContent = getLang() === 'en' ? 'Just a moment...' : '請稍候...';
   }, 900);
 
   setTimeout(() => {
     bootEl.classList.add('fade-out');
     setTimeout(() => {
       bootEl.classList.add('hidden');
-      if (needOobe) {
-        startOobeWizard(onComplete);
-      } else {
-        onComplete('lock');
-      }
+      if (needOobe) startOobeWizard(onComplete);
+      else onComplete('lock');
     }, 550);
   }, needOobe ? 2100 : 1500);
 }
@@ -100,76 +98,93 @@ function startOobeWizard(onComplete) {
   const draft = getUserProfile();
   let step = 0;
 
-  const regions = ['香港特別行政區', '台灣', '新加坡', '日本', '美國', '英國', '加拿大'];
-  const keyboards = ['繁體中文 (倉頡 / 速成 / 注音)', '美式鍵盤 (US QWERTY)', '日文 (IME)', '簡體中文 (微軟拼音)'];
+  const langChoices = [
+    { code: 'zh-TW', label: '繁體中文 (香港 / 台灣)' },
+    { code: 'zh-CN', label: '简体中文 (中国大陆)' },
+    { code: 'en', label: 'English (United States)' }
+  ];
+  const regions = ['香港特別行政區', '台灣', '中国大陆', '新加坡', '日本', 'United States', 'United Kingdom'];
+  const keyboards = ['繁體中文 (倉頡 / 速成 / 注音)', '简体中文 (微软拼音)', 'US Keyboard (QWERTY)', '日本語 (IME)'];
 
   function renderStep() {
     backBtn.classList.toggle('hidden', step === 0);
-    // Retrigger slide animation
+    backBtn.textContent = t('oobeBack');
+    skipBtn.textContent = t('oobeSkip');
+
     contentEl.style.animation = 'none';
     contentEl.offsetHeight;
     contentEl.style.animation = '';
 
     if (step === 0) {
+      const curL = getLang();
       illEl.innerHTML = ILLUSTRATIONS.globe;
-      nextBtn.textContent = '是';
+      nextBtn.textContent = t('oobeNext');
       contentEl.innerHTML = `
-        <h2 class="oobe-title">這是正確的國家或地區嗎？</h2>
-        <p class="oobe-subtitle">這將會用來設定你的時區、語言與系統地區偏好。</p>
-        <div class="oobe-list" id="oobe-region-list">
-          ${regions.map(r => `<div class="oobe-list-item ${draft.region === r ? 'selected' : ''}" data-val="${r}"><span>${r}</span>${draft.region === r ? '<span>✓</span>' : ''}</div>`).join('')}
+        <h2 class="oobe-title">${t('oobeLangTitle')}</h2>
+        <p class="oobe-subtitle">${t('oobeLangSub')}</p>
+        <div class="oobe-list">
+          ${langChoices.map(lc => `<div class="oobe-list-item ${curL === lc.code ? 'selected' : ''}" data-lang="${lc.code}"><span>${lc.label}</span>${curL === lc.code ? '<span>✓</span>' : ''}</div>`).join('')}
         </div>
       `;
-      contentEl.querySelectorAll('.oobe-list-item').forEach(el => {
+      contentEl.querySelectorAll('[data-lang]').forEach(el => {
         el.onclick = () => {
-          draft.region = el.dataset.val;
+          setLang(el.dataset.lang);
           renderStep();
         };
       });
     } else if (step === 1) {
-      illEl.innerHTML = ILLUSTRATIONS.keyboard;
-      nextBtn.textContent = '是';
+      illEl.innerHTML = ILLUSTRATIONS.globe;
+      nextBtn.textContent = t('oobeYes');
       contentEl.innerHTML = `
-        <h2 class="oobe-title">這是正確的鍵盤配置或輸入法嗎？</h2>
-        <p class="oobe-subtitle">你隨時可以在工作列右下角切換輸入法。</p>
+        <h2 class="oobe-title">${t('oobeRegionTitle')}</h2>
+        <p class="oobe-subtitle">${t('oobeRegionSub')}</p>
+        <div class="oobe-list">
+          ${regions.map(r => `<div class="oobe-list-item ${draft.region === r ? 'selected' : ''}" data-val="${r}"><span>${r}</span>${draft.region === r ? '<span>✓</span>' : ''}</div>`).join('')}
+        </div>
+      `;
+      contentEl.querySelectorAll('.oobe-list-item').forEach(el => {
+        el.onclick = () => { draft.region = el.dataset.val; renderStep(); };
+      });
+    } else if (step === 2) {
+      illEl.innerHTML = ILLUSTRATIONS.keyboard;
+      nextBtn.textContent = t('oobeYes');
+      contentEl.innerHTML = `
+        <h2 class="oobe-title">${t('oobeKbTitle')}</h2>
+        <p class="oobe-subtitle">${t('oobeKbSub')}</p>
         <div class="oobe-list">
           ${keyboards.map(k => `<div class="oobe-list-item ${draft.keyboard === k ? 'selected' : ''}" data-val="${k}"><span>${k}</span>${draft.keyboard === k ? '<span>✓</span>' : ''}</div>`).join('')}
         </div>
       `;
       contentEl.querySelectorAll('.oobe-list-item').forEach(el => {
-        el.onclick = () => {
-          draft.keyboard = el.dataset.val;
-          renderStep();
-        };
+        el.onclick = () => { draft.keyboard = el.dataset.val; renderStep(); };
       });
-    } else if (step === 2) {
-      illEl.innerHTML = ILLUSTRATIONS.user;
-      nextBtn.textContent = '下一步';
-      contentEl.innerHTML = `
-        <h2 class="oobe-title">設定你的 Windows 11 帳戶</h2>
-        <p class="oobe-subtitle">輸入要顯示在登入畫面與開始功能表的使用者名稱。</p>
-        <label style="font-size:12.5px;color:#555;margin-bottom:6px;display:block;">使用者名稱</label>
-        <input id="oobe-name-input" class="oobe-input" type="text" value="${draft.name}" maxlength="24" placeholder="例如：Wusper" />
-        <label style="font-size:12.5px;color:#555;margin-bottom:6px;display:block;">裝置名稱</label>
-        <input id="oobe-device-input" class="oobe-input" type="text" value="${draft.deviceName}" maxlength="24" placeholder="例如：WUSPER-PC" />
-        <p style="font-size:12px;color:#666;">資料僅儲存在你的瀏覽器本機 (localStorage)，不會上傳至任何伺服器。</p>
-      `;
     } else if (step === 3) {
-      illEl.innerHTML = ILLUSTRATIONS.shield;
-      nextBtn.textContent = '接受';
+      illEl.innerHTML = ILLUSTRATIONS.user;
+      nextBtn.textContent = t('oobeNext');
       contentEl.innerHTML = `
-        <h2 class="oobe-title">選擇你裝置的隱私權設定</h2>
-        <p class="oobe-subtitle">你可以自訂以下體驗選項，隨時都能在「設定」中更改。</p>
+        <h2 class="oobe-title">${t('oobeUserTitle')}</h2>
+        <p class="oobe-subtitle">${t('oobeUserSub')}</p>
+        <label style="font-size:12.5px;color:#555;margin-bottom:6px;display:block;">User Name</label>
+        <input id="oobe-name-input" class="oobe-input" type="text" value="${draft.name}" maxlength="24" placeholder="Wusper" />
+        <label style="font-size:12.5px;color:#555;margin-bottom:6px;display:block;">Device Name</label>
+        <input id="oobe-device-input" class="oobe-input" type="text" value="${draft.deviceName}" maxlength="24" placeholder="WUSPER-PC" />
+      `;
+    } else if (step === 4) {
+      illEl.innerHTML = ILLUSTRATIONS.shield;
+      nextBtn.textContent = t('oobeAccept');
+      contentEl.innerHTML = `
+        <h2 class="oobe-title">${t('oobePrivTitle')}</h2>
+        <p class="oobe-subtitle">${t('oobePrivSub')}</p>
         <div class="oobe-toggle-row">
-          <div><strong>位置服務</strong><small>讓天氣小工具顯示你的即時天氣</small></div>
+          <div><strong>Location & Weather</strong><small>Show real-time local weather on taskbar</small></div>
           <label class="win-switch"><input type="checkbox" checked /><span class="win-switch-track"></span></label>
         </div>
         <div class="oobe-toggle-row">
-          <div><strong>Fluent 動態視覺與毛玻璃</strong><small>啟用 Windows 11 Mica / Acrylic 視窗特效</small></div>
+          <div><strong>Fluent Mica & Acrylic</strong><small>Enable Windows 11 glass effects and animations</small></div>
           <label class="win-switch"><input type="checkbox" checked /><span class="win-switch-track"></span></label>
         </div>
         <div class="oobe-toggle-row">
-          <div><strong>系統開機與通知音效</strong><small>在登入與系統提示時播放 Windows 11 音效</small></div>
+          <div><strong>System Sounds</strong><small>Play Windows 11 startup & UI sounds</small></div>
           <label class="win-switch"><input type="checkbox" checked /><span class="win-switch-track"></span></label>
         </div>
       `;
@@ -187,30 +202,18 @@ function startOobeWizard(onComplete) {
   }
 
   nextBtn.onclick = () => {
-    if (step === 2) {
+    if (step === 3) {
       const n = document.getElementById('oobe-name-input')?.value.trim();
       const d = document.getElementById('oobe-device-input')?.value.trim();
       if (n) draft.name = n;
       if (d) draft.deviceName = d;
     }
-    if (step < 3) {
-      step++;
-      renderStep();
-    } else {
-      finishOobe();
-    }
+    if (step < 4) { step++; renderStep(); }
+    else finishOobe();
   };
 
-  backBtn.onclick = () => {
-    if (step > 0) {
-      step--;
-      renderStep();
-    }
-  };
-
-  skipBtn.onclick = () => {
-    finishOobe();
-  };
+  backBtn.onclick = () => { if (step > 0) { step--; renderStep(); } };
+  skipBtn.onclick = () => finishOobe();
 
   renderStep();
 }
@@ -221,11 +224,12 @@ function playFirstLogonAnimation(done) {
   const subEl = document.getElementById('oobe-hi-sub');
   hiScreen.classList.remove('hidden');
 
+  const lines = t('oobeHi');
   const messages = [
-    { t: '嗨', s: '', ms: 1300 },
-    { t: '正在為你準備就緒', s: '正在套用你的個人化設定...', ms: 1800 },
-    { t: '這可能需要幾分鐘的時間', s: '正在啟動 Windows 11 桌面與 Chrome...', ms: 1700 },
-    { t: '就快好了', s: '', ms: 1100 }
+    { t: lines[0], s: '', ms: 1200 },
+    { t: lines[1], s: '', ms: 1600 },
+    { t: lines[2], s: '', ms: 1500 },
+    { t: lines[3], s: '', ms: 1000 }
   ];
 
   let idx = 0;
@@ -243,14 +247,12 @@ function playFirstLogonAnimation(done) {
     }
     const m = messages[idx++];
     titleEl.classList.add('fade');
-    subEl.style.opacity = '0';
     setTimeout(() => {
       titleEl.textContent = m.t;
       subEl.textContent = m.s;
       titleEl.classList.remove('fade');
-      subEl.style.opacity = '1';
       setTimeout(showNext, m.ms);
-    }, 320);
+    }, 300);
   }
 
   titleEl.textContent = messages[0].t;

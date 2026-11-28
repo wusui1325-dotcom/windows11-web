@@ -1,13 +1,14 @@
+import { getLang, setLang, t, onLangChange } from '../i18n.js?v=20261128i';
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128h';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128h';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128h';
-import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128h';
-import { ICONS } from '../icons.js?v=20261128h';
-import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128h';
-import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128h';
+} from '../desktop.js?v=20261128i';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128i';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128i';
+import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128i';
+import { ICONS } from '../icons.js?v=20261128i';
+import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128i';
+import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128i';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },
@@ -51,12 +52,13 @@ export function renderSettings(body, win, opts = {}) {
 
   function render() {
     navList.innerHTML = '';
-    TABS.forEach(t => {
+    TABS.forEach(tab => {
       const btn = document.createElement('button');
-      btn.className = `set-nav-btn ${t.id === activeTab ? 'active' : ''}`;
+      btn.className = `set-nav-btn ${tab.id === activeTab ? 'active' : ''}`;
       btn.type = 'button';
-      btn.innerHTML = `<span style="display:flex;align-items:center;opacity:0.85;">${t.icon}</span><span>${t.label}</span>`;
-      btn.onclick = () => { activeTab = t.id; render(); };
+      const tabKeyMap = { home:'setHome', system:'setSystem', bluetooth:'setBt', network:'setNet', personalize:'setPers', apps:'setApps', accounts:'setAcc', time:'setTime', privacy:'setPriv', update:'setUpd' };
+      btn.innerHTML = `<span style="display:flex;align-items:center;opacity:0.85;">${tab.icon}</span><span>${t(tabKeyMap[tab.id]) || tab.label}</span>`;
+      btn.onclick = () => { activeTab = tab.id; render(); };
       navList.appendChild(btn);
     });
 
@@ -295,13 +297,23 @@ export function renderSettings(body, win, opts = {}) {
         showToast('帳戶已更新', `已套用新的使用者名稱：${n}`, 'assets/icons/settings.png');
       };
     } else if (activeTab === 'time') {
+      const curLang = getLang();
       content.innerHTML = `
-        <h2 class="set-page-title">時間與語言</h2>
+        <h2 class="set-page-title">${t('setTime')}</h2>
+        <div class="set-card">
+          <div><strong>${t('displayLangTitle')}</strong><small>${t('displayLangSub')}</small></div>
+          <div style="display:flex;gap:6px;">
+            <button class="set-btn ${curLang === 'zh-TW' ? 'primary' : ''}" data-setlang="zh-TW" type="button">繁體中文</button>
+            <button class="set-btn ${curLang === 'zh-CN' ? 'primary' : ''}" data-setlang="zh-CN" type="button">简体中文</button>
+            <button class="set-btn ${curLang === 'en' ? 'primary' : ''}" data-setlang="en" type="button">English</button>
+          </div>
+        </div>
         <div class="set-card"><div><strong>24 小時制時鐘</strong><small>在工作列與鎖定畫面使用 24 小時制顯示時間</small></div>${makeToggle(prefs.clock24h, 'set-24h-tg')}</div>
         <div class="set-card"><div><strong>系統時區（自動偵測）</strong><small>${sys.hardware.timezone}</small></div><span style="font-size:12px;color:var(--text-secondary);">自動同步</span></div>
         <div class="set-card"><div><strong>瀏覽器語言與地區</strong><small>${sys.hardware.language} · ${curUser.region}</small></div><span style="font-size:12px;color:var(--text-secondary);">預設</span></div>
       `;
       content.querySelector('#set-24h-tg').onchange = (e) => savePrefs({ clock24h: e.target.checked });
+      content.querySelectorAll('[data-setlang]').forEach(b => { b.onclick = () => { setLang(b.dataset.setlang); showToast(t('displayLangTitle'), b.textContent, 'assets/icons/settings.png'); render(); }; });
     } else if (activeTab === 'privacy') {
       content.innerHTML = `
         <h2 class="set-page-title">隱私權與安全性</h2>

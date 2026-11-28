@@ -1,4 +1,4 @@
-import { playRecycleSound } from './sounds.js?v=20261128h';
+import { playRecycleSound } from './sounds.js?v=20261128i';
 // Virtual File System backed by localStorage
 const STORAGE_KEY = 'win11_wusper_vfs_v1';
 
