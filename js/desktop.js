@@ -1,0 +1,330 @@
+import { listFolder, createFile, onFSChange } from './fs.js';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js';
+import { playStartupChime, playNotifySound } from './sounds.js';
+
+const THEME_KEY = 'win11_wusper_theme_v1';
+const WP_KEY = 'win11_wusper_wp_v1';
+
+export const WALLPAPERS = [
+  { id: 'bloom-light', name: 'Windows 11 Bloom (淺色)', src: 'assets/wallpapers/bloom-light.jpg' },
+  { id: 'bloom-dark', name: 'Windows 11 Bloom (深色)', src: 'assets/wallpapers/bloom-dark.jpg' },
+  { id: 'glow', name: 'Glow', src: 'assets/wallpapers/glow.jpg' },
+  { id: 'motion', name: 'Captured Motion', src: 'assets/wallpapers/motion.jpg' },
+  { id: 'sunrise', name: 'Sunrise', src: 'assets/wallpapers/sunrise.jpg' },
+  { id: 'flow', name: 'Flow', src: 'assets/wallpapers/flow.jpg' }
+];
+
+const notifications = [];
+let openAppFn = null;
+
+export function getTheme() {
+  return localStorage.getItem(THEME_KEY) || 'light';
+}
+
+export function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem(THEME_KEY, theme);
+  const darkTile = document.querySelector('[data-qs="darkmode"]');
+  if (darkTile) darkTile.classList.toggle('active', theme === 'dark');
+  // Auto switch default bloom wallpaper if user hasn't picked a custom non-bloom one
+  const curWp = getWallpaper();
+  if (theme === 'dark' && curWp === 'assets/wallpapers/bloom-light.jpg') {
+    setWallpaper('assets/wallpapers/bloom-dark.jpg');
+  } else if (theme === 'light' && curWp === 'assets/wallpapers/bloom-dark.jpg') {
+    setWallpaper('assets/wallpapers/bloom-light.jpg');
+  }
+}
+
+export function getWallpaper() {
+  return localStorage.getItem(WP_KEY) || 'assets/wallpapers/bloom-light.jpg';
+}
+
+export function setWallpaper(src) {
+  localStorage.setItem(WP_KEY, src);
+  const el = document.getElementById('wallpaper-layer');
+  if (el) el.style.backgroundImage = `url('${src}')`;
+}
+
+export function showToast(title, message, icon = 'assets/icons/start.png') {
+  playNotifySound();
+  notifications.unshift({ title, message, time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }) });
+  renderNotifications();
+
+  const wrap = document.getElementById('toast-container');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'win-toast';
+  el.innerHTML = `<img src="${icon}" alt="" /><div class="win-toast-body"><strong>${title}</strong><p>${message}</p></div>`;
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(30px)';
+    setTimeout(() => el.remove(), 260);
+  }, 4200);
+}
+
+export function renderNotifications() {
+  const list = document.getElementById('notif-list');
+  if (!list) return;
+  if (!notifications.length) {
+    list.innerHTML = '<div class="notif-empty">沒有新通知</div>';
+    return;
+  }
+  list.innerHTML = notifications.map(n => `
+    <div class="notif-card">
+      <strong>${n.title} <span style="float:right;font-weight:400;opacity:0.6;">${n.time}</span></strong>
+      <span>${n.message}</span>
+    </div>
+  `).join('');
+}
+
+export function clearNotifications() {
+  notifications.length = 0;
+  renderNotifications();
+}
+
+export function showContextMenu(x, y, items) {
+  const menu = document.getElementById('context-menu');
+  menu.innerHTML = '';
+  items.forEach(item => {
+    if (item === 'sep') {
+      const sep = document.createElement('div');
+      sep.className = 'ctx-sep';
+      menu.appendChild(sep);
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.className = 'ctx-item';
+    btn.type = 'button';
+    btn.innerHTML = `<span>${item.icon || ''}</span><span>${item.label}</span>`;
+    btn.onclick = () => {
+      hideContextMenu();
+      item.action();
+    };
+    menu.appendChild(btn);
+  });
+  menu.classList.remove('hidden');
+  const mw = menu.offsetWidth || 210;
+  const mh = menu.offsetHeight || 220;
+  menu.style.left = `${Math.min(x, window.innerWidth - mw - 8)}px`;
+  menu.style.top = `${Math.min(y, window.innerHeight - mh - 56)}px`;
+}
+
+export function hideContextMenu() {
+  document.getElementById('context-menu')?.classList.add('hidden');
+}
+
+export function showLockScreen() {
+  const lock = document.getElementById('lock-screen');
+  const login = document.getElementById('lock-login');
+  const profile = getUserProfile();
+  document.getElementById('login-username').textContent = profile.name;
+  document.getElementById('start-user-name').textContent = profile.name;
+  lock.classList.remove('hidden', 'login-mode');
+  login.classList.add('hidden');
+  document.getElementById('login-pin-input').value = '';
+}
+
+export function triggerPowerAction(action) {
+  const power = document.getElementById('power-screen');
+  const text = document.getElementById('power-screen-text');
+  if (action === 'lock') {
+    showLockScreen();
+    return;
+  }
+  if (action === 'sleep') {
+    showLockScreen();
+    return;
+  }
+  power.classList.remove('hidden');
+  text.textContent = action === 'restart' ? '正在重新啟動' : '正在關機';
+  setTimeout(() => {
+    if (action === 'restart') {
+      power.classList.add('hidden');
+      runBootSequence({
+        forceOobe: false,
+        onComplete: () => showLockScreen()
+      });
+    } else {
+      text.textContent = '已關機 — 按一下任意處重新開機';
+      power.querySelector('.win11-spinner').style.display = 'none';
+      const wake = () => {
+        power.removeEventListener('click', wake);
+        power.querySelector('.win11-spinner').style.display = '';
+        power.classList.add('hidden');
+        runBootSequence({
+          forceOobe: false,
+          onComplete: () => showLockScreen()
+        });
+      };
+      power.addEventListener('click', wake);
+    }
+  }, 1800);
+}
+
+export function initDesktop(openApp) {
+  openAppFn = openApp;
+  setTheme(getTheme());
+  setWallpaper(getWallpaper());
+
+  const profile = getUserProfile();
+  document.getElementById('start-user-name').textContent = profile.name;
+  document.getElementById('login-username').textContent = profile.name;
+
+  // Lock screen interactions
+  const lock = document.getElementById('lock-screen');
+  const lockCover = document.getElementById('lock-cover');
+  const lockLogin = document.getElementById('lock-login');
+  const revealLogin = () => {
+    if (lock.classList.contains('hidden') || lock.classList.contains('login-mode')) return;
+    lock.classList.add('login-mode');
+    lockLogin.classList.remove('hidden');
+    setTimeout(() => document.getElementById('login-pin-input')?.focus(), 200);
+  };
+  lockCover.onclick = revealLogin;
+  document.addEventListener('keydown', (e) => {
+    if (!lock.classList.contains('hidden') && !lock.classList.contains('login-mode')) {
+      revealLogin();
+    } else if (!lock.classList.contains('hidden') && e.key === 'Enter') {
+      unlockDesktop();
+    }
+  });
+
+  function unlockDesktop() {
+    lock.style.opacity = '0';
+    playStartupChime();
+    setTimeout(() => {
+      lock.classList.add('hidden');
+      lock.style.opacity = '';
+      document.getElementById('desktop-env').classList.remove('hidden');
+    }, 450);
+  }
+
+  document.getElementById('login-submit-btn').onclick = unlockDesktop;
+  document.getElementById('login-signin-btn').onclick = unlockDesktop;
+  document.getElementById('lock-power-btn').onclick = () => triggerPowerAction('restart');
+  document.getElementById('lock-replay-oobe').onclick = () => {
+    resetOobe();
+    lock.classList.add('hidden');
+    runBootSequence({
+      forceOobe: true,
+      onComplete: () => {
+        document.getElementById('desktop-env').classList.remove('hidden');
+        document.getElementById('start-user-name').textContent = getUserProfile().name;
+      }
+    });
+  };
+
+  // Render desktop icons
+  renderDesktopIcons();
+  onFSChange(renderDesktopIcons);
+
+  // Desktop marquee selection & right-click context menu
+  const area = document.getElementById('desktop-area');
+  const marquee = document.getElementById('marquee-box');
+
+  area.addEventListener('mousedown', (e) => {
+    hideContextMenu();
+    if (e.target.closest('.desktop-icon')) return;
+    document.querySelectorAll('.desktop-icon.selected').forEach(el => el.classList.remove('selected'));
+    if (e.button !== 0) return;
+
+    const sx = e.clientX;
+    const sy = e.clientY;
+    marquee.classList.remove('hidden');
+    marquee.style.left = `${sx}px`;
+    marquee.style.top = `${sy}px`;
+    marquee.style.width = '0px';
+    marquee.style.height = '0px';
+
+    const onMove = (ev) => {
+      const l = Math.min(sx, ev.clientX);
+      const t = Math.min(sy, ev.clientY);
+      const w = Math.abs(ev.clientX - sx);
+      const h = Math.abs(ev.clientY - sy);
+      Object.assign(marquee.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
+      const mr = { left: l, top: t, right: l + w, bottom: t + h };
+      document.querySelectorAll('.desktop-icon').forEach(ic => {
+        const r = ic.getBoundingClientRect();
+        const hit = !(r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom);
+        ic.classList.toggle('selected', hit);
+      });
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      marquee.classList.add('hidden');
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+
+  area.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    showContextMenu(e.clientX, e.clientY, [
+      { icon: '🔄', label: '重新整理', action: () => renderDesktopIcons() },
+      'sep',
+      { icon: '🌐', label: '開啟 Google Chrome', action: () => openAppFn('chrome') },
+      { icon: '💻', label: '在終端機中開啟', action: () => openAppFn('terminal') },
+      { icon: '📄', label: '新增文字文件', action: () => {
+        const f = createFile('Desktop', { name: `新增文件 ${Date.now().toString().slice(-3)}.txt`, type: 'text', content: '' });
+        openAppFn('notepad', { folder: 'Desktop', file: f });
+      }},
+      'sep',
+      { icon: '🌗', label: getTheme() === 'dark' ? '切換至淺色模式' : '切換至深色模式', action: () => setTheme(getTheme() === 'dark' ? 'light' : 'dark') },
+      { icon: '🎨', label: '個人化', action: () => openAppFn('settings', { tab: 'personalize' }) },
+      { icon: '⚙️', label: '顯示設定', action: () => openAppFn('settings', { tab: 'system' }) }
+    ]);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#context-menu')) hideContextMenu();
+  });
+}
+
+export function renderDesktopIcons() {
+  const container = document.getElementById('desktop-icons');
+  if (!container) return;
+  const binItems = listFolder('RecycleBin');
+  const desktopFiles = listFolder('Desktop');
+
+  const fixedIcons = [
+    { name: '本機', icon: 'assets/icons/thispc.png', action: () => openAppFn('explorer', { folder: 'Documents' }) },
+    { name: '資源回收筒', icon: binItems.length ? 'assets/icons/bin-full.png' : 'assets/icons/bin-empty.png', action: () => openAppFn('explorer', { folder: 'RecycleBin' }) },
+    { name: 'Google Chrome', icon: 'assets/icons/chrome.svg', action: () => openAppFn('chrome') },
+    { name: '檔案總管', icon: 'assets/icons/explorer.png', action: () => openAppFn('explorer') },
+    { name: '系統設定', icon: 'assets/icons/settings.png', action: () => openAppFn('settings') },
+    { name: '終端機', icon: 'assets/icons/terminal.png', action: () => openAppFn('terminal') },
+    { name: '小畫家', icon: 'assets/icons/paint.png', action: () => openAppFn('paint') }
+  ];
+
+  container.innerHTML = '';
+  const all = [
+    ...fixedIcons,
+    ...desktopFiles.map(f => ({
+      name: f.name,
+      icon: f.type === 'image' ? f.src : 'assets/icons/txt.svg',
+      action: () => {
+        if (f.type === 'image') openAppFn('photos', { src: f.src });
+        else openAppFn('notepad', { folder: 'Desktop', file: f });
+      }
+    }))
+  ];
+
+  all.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'desktop-icon';
+    el.innerHTML = `<img src="${item.icon}" alt="" /><span>${item.name}</span>`;
+    el.onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.desktop-icon.selected').forEach(n => n.classList.remove('selected'));
+      el.classList.add('selected');
+    };
+    el.ondblclick = (e) => {
+      e.stopPropagation();
+      item.action();
+    };
+    container.appendChild(el);
+  });
+}

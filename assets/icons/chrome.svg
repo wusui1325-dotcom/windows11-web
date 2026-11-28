@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="chr-r" x1="3.2" y1="15" x2="44.8" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d93025"/>
+      <stop offset="1" stop-color="#ea4335"/>
+    </linearGradient>
+    <linearGradient id="chr-g" x1="12" y1="44" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e8e3e"/>
+      <stop offset="1" stop-color="#34a853"/>
+    </linearGradient>
+    <linearGradient id="chr-y" x1="36" y1="44" x2="24" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbbc04"/>
+      <stop offset="1" stop-color="#fcc934"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="#fff"/>
+  <path fill="url(#chr-r)" d="M24 2C15.9 2 8.8 6.4 5 13l9.5 16.5L24 14h19.6C40.1 6.9 32.6 2 24 2z"/>
+  <path fill="url(#chr-g)" d="M5 13C3.1 16.2 2 20 2 24c0 11.4 8.7 20.8 19.8 21.9l9.6-16.6L24 34c-5.5 0-10-4.5-10-10 0-1.8.5-3.5 1.3-5L5 13z"/>
+  <path fill="url(#chr-y)" d="M24 14c5.5 0 10 4.5 10 10 0 1.8-.5 3.6-1.4 5L21.8 45.9c.7.1 1.5.1 2.2.1 12.2 0 22-9.8 22-22 0-3.6-.9-7-2.4-10H24z"/>
+  <circle cx="24" cy="24" r="10.5" fill="#fff"/>
+  <circle cx="24" cy="24" r="8.2" fill="#1a73e8"/>
+</svg>

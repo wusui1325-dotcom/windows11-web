@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Windows 11 — Web Experience</title>
+  <link rel="icon" type="image/png" href="assets/icons/start.png" />
+  <link rel="stylesheet" href="css/core.css" />
+  <link rel="stylesheet" href="css/oobe.css" />
+  <link rel="stylesheet" href="css/desktop.css" />
+  <link rel="stylesheet" href="css/window.css" />
+  <link rel="stylesheet" href="css/apps.css" />
+</head>
+<body>
+  <!-- Brightness & Night Light Overlays -->
+  <div id="brightness-overlay" class="screen-filter"></div>
+  <div id="nightlight-overlay" class="screen-filter"></div>
+
+  <!-- 1. Boot Screen (UEFI / Windows 11 Boot) -->
+  <div id="boot-screen" class="fullscreen-layer">
+    <div class="boot-logo">
+      <svg viewBox="0 0 88 88" width="96" height="96">
+        <rect x="0" y="0" width="42" height="42" fill="#0078D4" rx="2"/>
+        <rect x="46" y="0" width="42" height="42" fill="#0078D4" rx="2"/>
+        <rect x="0" y="46" width="42" height="42" fill="#0078D4" rx="2"/>
+        <rect x="46" y="46" width="42" height="42" fill="#0078D4" rx="2"/>
+      </svg>
+    </div>
+    <div class="win11-spinner" aria-label="Loading">
+      <svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4"/></svg>
+    </div>
+    <div id="boot-status-text" class="boot-status-text"></div>
+  </div>
+
+  <!-- 2. OOBE (Out-of-Box Experience / 開機引導) -->
+  <div id="oobe-screen" class="fullscreen-layer hidden">
+    <div class="oobe-bg-glow"></div>
+    <!-- OOBE Welcome / Setup Card -->
+    <div id="oobe-card" class="oobe-card">
+      <div class="oobe-left">
+        <div id="oobe-illustration" class="oobe-illustration"></div>
+      </div>
+      <div class="oobe-right">
+        <div id="oobe-step-content" class="oobe-step-content"></div>
+        <div class="oobe-footer">
+          <div class="oobe-footer-left">
+            <button id="oobe-back-btn" class="oobe-btn-ghost hidden" type="button">上一步</button>
+            <button id="oobe-skip-btn" class="oobe-btn-link" type="button">略過引導</button>
+          </div>
+          <button id="oobe-next-btn" class="oobe-btn-primary" type="button">是</button>
+        </div>
+      </div>
+      <div class="oobe-bottom-bar">
+        <span class="oobe-util-icon" title="協助工具">♿</span>
+        <span class="oobe-util-icon" title="網路已連線">📶</span>
+        <span class="oobe-util-icon" title="音量">🔊</span>
+      </div>
+    </div>
+
+    <!-- First-Logon Animation ("Hi / Getting things ready for you") -->
+    <div id="oobe-hi-screen" class="oobe-hi-screen hidden">
+      <div class="oobe-hi-gradient"></div>
+      <div class="oobe-hi-content">
+        <h1 id="oobe-hi-title" class="oobe-hi-title">嗨</h1>
+        <p id="oobe-hi-sub" class="oobe-hi-sub"></p>
+      </div>
+      <div class="oobe-hi-footer">請勿關閉你的電腦</div>
+    </div>
+  </div>
+
+  <!-- 3. Lock Screen -->
+  <div id="lock-screen" class="fullscreen-layer hidden">
+    <div class="lock-bg" id="lock-bg"></div>
+    <div class="lock-cover" id="lock-cover">
+      <div class="lock-clock-wrap">
+        <div id="lock-time" class="lock-time">15:28</div>
+        <div id="lock-date" class="lock-date">11月28日 星期六</div>
+      </div>
+      <div class="lock-widgets-row">
+        <div class="lock-widget-card">
+          <div class="lw-title">香港 • 晴時多雲</div>
+          <div class="lw-val">23°C</div>
+        </div>
+        <div class="lock-widget-card">
+          <div class="lw-title">系統狀態</div>
+          <div class="lw-val">Windows 11 24H2</div>
+        </div>
+      </div>
+      <div class="lock-hint">按一下或按任意鍵以解鎖</div>
+    </div>
+    <div class="lock-login hidden" id="lock-login">
+      <div class="login-avatar" id="login-avatar">
+        <svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="24" r="12" fill="rgba(255,255,255,0.9)"/><path d="M12 54c0-11 9-18 20-18s20 7 20 18" fill="rgba(255,255,255,0.9)"/></svg>
+      </div>
+      <div id="login-username" class="login-username">User</div>
+      <div class="login-input-wrap">
+        <input id="login-pin-input" type="password" placeholder="PIN 或直接按登入" autocomplete="off" />
+        <button id="login-submit-btn" type="button" title="登入">→</button>
+      </div>
+      <button id="login-signin-btn" class="login-btn" type="button">登入</button>
+      <div class="lock-bottom-actions">
+        <button id="lock-replay-oobe" class="lock-icon-btn" title="重新執行開機引導 (OOBE)">✨ OOBE</button>
+        <button id="lock-power-btn" class="lock-icon-btn" title="電源">⏻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Power Overlay (Shutting down / Restarting / Sleep) -->
+  <div id="power-screen" class="fullscreen-layer hidden">
+    <div class="win11-spinner"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4"/></svg></div>
+    <div id="power-screen-text" class="power-screen-text">正在重新啟動</div>
+  </div>
+
+  <!-- 5. Main Desktop Environment -->
+  <div id="desktop-env" class="desktop-env hidden">
+    <div id="wallpaper-layer" class="wallpaper-layer"></div>
+
+    <!-- Desktop Icons & Marquee Selection -->
+    <div id="desktop-area" class="desktop-area">
+      <div id="desktop-icons" class="desktop-icons"></div>
+      <div id="marquee-box" class="marquee-box hidden"></div>
+    </div>
+
+    <!-- Snap Zone Preview Overlay -->
+    <div id="snap-preview" class="snap-preview hidden"></div>
+
+    <!-- Windows Container -->
+    <div id="windows-container" class="windows-container"></div>
+
+    <!-- Task View Overlay -->
+    <div id="taskview-overlay" class="taskview-overlay hidden">
+      <div class="taskview-header">工作檢視 — 選擇視窗以切換</div>
+      <div id="taskview-grid" class="taskview-grid"></div>
+    </div>
+
+    <!-- Widgets Panel (Left) -->
+    <div id="widgets-panel" class="flyout-panel widgets-panel">
+      <div class="widgets-header">
+        <span id="widgets-time-greeting">午安</span>
+        <span id="widgets-date-sub"></span>
+      </div>
+      <div class="widgets-grid">
+        <div class="widget-tile widget-weather">
+          <div class="wt-loc">香港 新界</div>
+          <div class="wt-main">
+            <img src="assets/icons/weather.png" alt="Weather" />
+            <span class="wt-temp">23°</span>
+          </div>
+          <div class="wt-desc">晴時多雲 · 最高 25° / 最低 19°</div>
+        </div>
+        <div class="widget-tile widget-calendar">
+          <div class="wt-label">行事曆</div>
+          <div id="widget-cal-day" class="wt-big">28</div>
+          <div id="widget-cal-sub" class="wt-desc">今天沒有排程事件</div>
+        </div>
+        <div class="widget-tile widget-tips" style="grid-column: span 2;">
+          <div class="wt-label">快速捷徑</div>
+          <div class="wt-quick-links">
+            <button data-open-app="chrome" class="wt-chip"><img src="assets/icons/chrome.svg" alt="" />Google Chrome</button>
+            <button data-open-app="explorer" class="wt-chip"><img src="assets/icons/explorer.png" alt="" />檔案總管</button>
+            <button data-open-app="settings" class="wt-chip"><img src="assets/icons/settings.png" alt="" />系統設定</button>
+            <button data-open-app="terminal" class="wt-chip"><img src="assets/icons/terminal.png" alt="" />終端機</button>
+          </div>
+        </div>
+        <div class="widget-tile widget-system" style="grid-column: span 2;">
+          <div class="wt-label">系統即時監控</div>
+          <div class="wt-bars">
+            <div class="wt-bar-row"><span>CPU</span><div class="wt-bar"><div id="w-cpu-bar" style="width:18%"></div></div><span id="w-cpu-val">18%</span></div>
+            <div class="wt-bar-row"><span>RAM</span><div class="wt-bar"><div id="w-ram-bar" style="width:42%"></div></div><span id="w-ram-val">42%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Menu -->
+    <div id="start-menu" class="flyout-panel start-menu">
+      <div class="start-search-wrap">
+        <svg class="start-search-icon" viewBox="0 0 20 20" width="16" height="16"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="start-search-input" type="text" placeholder="搜尋應用程式、設定與文件" autocomplete="off" />
+      </div>
+      <div id="start-main-view">
+        <div class="start-section-header">
+          <span>已釘選</span>
+          <button id="start-all-apps-btn" class="start-pill-btn" type="button">所有應用程式 ›</button>
+        </div>
+        <div id="start-pinned-grid" class="start-pinned-grid"></div>
+        <div class="start-section-header" style="margin-top:14px;">
+          <span>建議</span>
+          <button class="start-pill-btn" data-open-app="explorer" type="button">更多 ›</button>
+        </div>
+        <div id="start-recommended-grid" class="start-recommended-grid"></div>
+      </div>
+      <div id="start-all-apps-view" class="hidden">
+        <div class="start-section-header">
+          <span>所有應用程式</span>
+          <button id="start-back-btn" class="start-pill-btn" type="button">‹ 返回</button>
+        </div>
+        <div id="start-all-apps-list" class="start-all-apps-list"></div>
+      </div>
+      <div id="start-search-results" class="start-search-results hidden"></div>
+      <div class="start-footer">
+        <button id="start-user-btn" class="start-user-btn" type="button">
+          <div class="start-user-avatar">
+            <svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="12" r="5.5" fill="currentColor"/><path d="M6 27c0-5.5 4.5-9 10-9s10 3.5 10 9" fill="currentColor"/></svg>
+          </div>
+          <span id="start-user-name">User</span>
+        </button>
+        <div class="start-power-wrap">
+          <button id="start-power-btn" class="start-power-btn" type="button" title="電源">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+          </button>
+          <div id="power-popup" class="power-popup hidden">
+            <button data-power="lock" type="button">🔒 鎖定</button>
+            <button data-power="sleep" type="button">🌙 睡眠</button>
+            <button data-power="restart" type="button">🔄 重新啟動</button>
+            <button data-power="shutdown" type="button">⏻ 關機</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Settings Flyout (Wi-Fi / Volume / Battery) -->
+    <div id="quick-settings" class="flyout-panel quick-settings">
+      <div class="qs-tiles">
+        <button class="qs-tile active" data-qs="wifi" type="button">
+          <div class="qs-tile-btn">📶</div><span>Wi-Fi</span>
+        </button>
+        <button class="qs-tile active" data-qs="bluetooth" type="button">
+          <div class="qs-tile-btn">ᛒ</div><span>藍牙</span>
+        </button>
+        <button class="qs-tile" data-qs="airplane" type="button">
+          <div class="qs-tile-btn">✈️</div><span>飛航模式</span>
+        </button>
+        <button class="qs-tile" data-qs="nightlight" type="button">
+          <div class="qs-tile-btn">🌙</div><span>夜間光線</span>
+        </button>
+        <button class="qs-tile" data-qs="darkmode" type="button">
+          <div class="qs-tile-btn">🌗</div><span>深色模式</span>
+        </button>
+        <button class="qs-tile" data-qs="battery" type="button">
+          <div class="qs-tile-btn">🔋</div><span>省電模式</span>
+        </button>
+      </div>
+      <div class="qs-sliders">
+        <div class="qs-slider-row">
+          <span class="qs-slider-icon">☀️</span>
+          <input id="qs-brightness" type="range" min="35" max="100" value="100" />
+        </div>
+        <div class="qs-slider-row">
+          <span class="qs-slider-icon" id="qs-vol-icon">🔊</span>
+          <input id="qs-volume" type="range" min="0" max="100" value="75" />
+        </div>
+      </div>
+      <div class="qs-footer">
+        <span class="qs-battery-info">🔋 94% · 已插電</span>
+        <button id="qs-open-settings" class="qs-settings-btn" title="所有設定">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Calendar & Notification Center Flyout -->
+    <div id="calendar-panel" class="flyout-panel calendar-panel">
+      <div class="notif-section">
+        <div class="notif-header">
+          <span>通知</span>
+          <button id="clear-notifs-btn" class="notif-clear-btn" type="button">全部清除</button>
+        </div>
+        <div id="notif-list" class="notif-list"></div>
+      </div>
+      <div class="cal-section">
+        <div class="cal-top">
+          <span id="cal-month-label">2026年11月</span>
+          <div class="cal-nav">
+            <button id="cal-prev" type="button">▲</button>
+            <button id="cal-next" type="button">▼</button>
+          </div>
+        </div>
+        <div class="cal-weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div id="cal-days" class="cal-days"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Global Right-Click Context Menu -->
+    <div id="context-menu" class="context-menu hidden"></div>
+
+    <!-- Taskbar -->
+    <footer id="taskbar" class="taskbar">
+      <!-- Left: Widgets Button -->
+      <div class="tb-left">
+        <button id="tb-widgets-btn" class="tb-widget-trigger" type="button" title="小工具">
+          <img src="assets/icons/weather.png" alt="Weather" class="tb-weather-ico" />
+          <div class="tb-weather-text">
+            <span class="tb-temp">23°C</span>
+            <span class="tb-cond">晴時多雲</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Center: Start, Search, Task View, Pinned & Running Apps -->
+      <div id="tb-center" class="tb-center">
+        <button id="tb-start-btn" class="tb-icon-btn" data-tooltip="開始" type="button">
+          <img src="assets/icons/start.png" alt="Start" />
+        </button>
+        <button id="tb-search-btn" class="tb-search-pill" data-tooltip="搜尋" type="button">
+          <svg viewBox="0 0 20 20" width="15" height="15"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>搜尋</span>
+        </button>
+        <button id="tb-taskview-btn" class="tb-icon-btn" data-tooltip="工作檢視" type="button">
+          <img src="assets/icons/taskview.svg" alt="Task View" />
+        </button>
+        <div id="tb-apps" class="tb-apps"></div>
+      </div>
+
+      <!-- Right: System Tray -->
+      <div class="tb-right">
+        <button id="tb-tray-chevron" class="tb-tray-btn" title="顯示隱藏的圖示" type="button">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10l4-4 4 4"/></svg>
+        </button>
+        <button id="tb-lang-btn" class="tb-tray-btn tb-lang" title="輸入法" type="button">
+          <span>中</span>
+        </button>
+        <button id="tb-quick-btn" class="tb-tray-pill" title="快速設定" type="button">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 7.5a11 11 0 0 1 15 0"/><path d="M5.5 10.8a7 7 0 0 1 9 0"/><path d="M8.5 14a3 3 0 0 1 3 0"/><circle cx="10" cy="16.5" r="0.8" fill="currentColor"/></svg>
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h3l4-3.5v11L6 12H3z"/><path d="M13.5 7.5a4 4 0 0 1 0 5"/><path d="M16 5.5a7 7 0 0 1 0 9"/></svg>
+          <svg viewBox="0 0 22 14" width="17" height="11" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="17" height="10" rx="2"/><rect x="3" y="4" width="12" height="6" rx="0.8" fill="currentColor" stroke="none"/><line x1="20" y1="5" x2="20" y2="9" stroke-linecap="round"/></svg>
+        </button>
+        <button id="tb-clock-btn" class="tb-clock-btn" title="日期與時間" type="button">
+          <span id="tb-time">15:28</span>
+          <span id="tb-date">2026/11/28</span>
+        </button>
+        <button id="tb-show-desktop" class="tb-show-desktop" title="顯示桌面" type="button"></button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
