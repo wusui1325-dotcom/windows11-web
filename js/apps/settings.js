@@ -1,14 +1,14 @@
-import { getLang, setLang, t, onLangChange } from '../i18n.js?v=20261128j';
+import { getLang, setLang, t, onLangChange } from '../i18n.js?v=20261128k';
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128j';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128j';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128j';
-import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128j';
-import { ICONS } from '../icons.js?v=20261128j';
-import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128j';
-import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128j';
+} from '../desktop.js?v=20261128k';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128k';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128k';
+import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128k';
+import { ICONS } from '../icons.js?v=20261128k';
+import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128k';
+import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128k';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },

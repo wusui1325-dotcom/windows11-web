@@ -1,17 +1,18 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128j';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128j';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128j';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128j';
-import { initSysInfo } from './sysinfo.js?v=20261128j';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128j';
-import { renderChrome } from './apps/chrome.js?v=20261128j';
-import { renderExplorer } from './apps/explorer.js?v=20261128j';
-import { renderSettings } from './apps/settings.js?v=20261128j';
-import { renderNotepad } from './apps/notepad.js?v=20261128j';
-import { renderCalculator } from './apps/calculator.js?v=20261128j';
-import { renderTerminal } from './apps/terminal.js?v=20261128j';
-import { renderStore } from './apps/store.js?v=20261128j';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128j';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128k';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128k';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128k';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128k';
+import { initSysInfo } from './sysinfo.js?v=20261128k';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128k';
+import { renderChrome } from './apps/chrome.js?v=20261128k';
+import { renderExplorer } from './apps/explorer.js?v=20261128k';
+import { renderSettings } from './apps/settings.js?v=20261128k';
+import { renderNotepad } from './apps/notepad.js?v=20261128k';
+import { renderCalculator } from './apps/calculator.js?v=20261128k';
+import { renderTerminal } from './apps/terminal.js?v=20261128k';
+import { renderStore } from './apps/store.js?v=20261128k';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128k';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128k';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -118,6 +119,26 @@ const BUILTIN_APPS = {
     height: 480,
     singleInstance: true,
     render: (body, win) => renderTaskManager(body, win)
+  },
+  mediaplayer: {
+    id: 'mediaplayer',
+    title: '媒體播放器',
+    icon: 'assets/icons/music.png',
+    keywords: 'music audio mp3 player 音樂 播放器',
+    width: 760,
+    height: 490,
+    singleInstance: true,
+    render: (body, win) => renderMediaPlayer(body, win)
+  },
+  notes: {
+    id: 'notes',
+    title: '便利貼',
+    icon: 'assets/icons/notes.png',
+    keywords: 'sticky notes memo 便簽 便利貼',
+    width: 720,
+    height: 500,
+    singleInstance: true,
+    render: (body) => renderStickyNotes(body)
   },
   run: {
     id: 'run',

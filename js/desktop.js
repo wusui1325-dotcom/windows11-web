@@ -1,8 +1,8 @@
-import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261128j';
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128j';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128j';
-import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128j';
-import { ICONS } from './icons.js?v=20261128j';
+import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261128k';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128k';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128k';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128k';
+import { ICONS } from './icons.js?v=20261128k';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -246,6 +246,12 @@ export function initDesktop(openApp) {
     setTimeout(() => document.getElementById('login-pin-input')?.focus(), 200);
   };
   lockCover.onclick = revealLogin;
+  let lockSwipeY = null;
+  lockCover.addEventListener('pointerdown', (e) => { lockSwipeY = e.clientY; });
+  lockCover.addEventListener('pointerup', (e) => {
+    if (lockSwipeY !== null && lockSwipeY - e.clientY > 40) revealLogin();
+    lockSwipeY = null;
+  });
   document.addEventListener('keydown', (e) => {
     if (!lock.classList.contains('hidden') && !lock.classList.contains('login-mode')) {
       revealLogin();

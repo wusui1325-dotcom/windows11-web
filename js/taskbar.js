@@ -1,10 +1,10 @@
-import { t, getLang, onLangChange } from './i18n.js?v=20261128j';
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128j';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128j';
-import { setVolume, playClickSound } from './sounds.js?v=20261128j';
-import { ICONS } from './icons.js?v=20261128j';
-import { onSysInfoChange } from './sysinfo.js?v=20261128j';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261128j';
+import { t, getLang, onLangChange } from './i18n.js?v=20261128k';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows, closeWindow } from './wm.js?v=20261128k';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128k';
+import { setVolume, playClickSound } from './sounds.js?v=20261128k';
+import { ICONS } from './icons.js?v=20261128k';
+import { onSysInfoChange } from './sysinfo.js?v=20261128k';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261128k';
 
 let calDate = new Date();
 let focusMins = 30;
@@ -192,6 +192,26 @@ export function initTaskbar(openApp) {
         else if (isFocused) minimizeWindow(appWins[appWins.length - 1].id);
         else restoreAndFocus(appWins[appWins.length - 1].id);
       };
+      if (isRunning) {
+        btn.addEventListener('pointerenter', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          document.querySelectorAll('.tb-preview-card').forEach(x => x.remove());
+          const w = appWins[appWins.length - 1];
+          const card = document.createElement('div');
+          card.className = 'tb-preview-card';
+          const rect = btn.getBoundingClientRect();
+          card.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.left - 85))}px`;
+          card.innerHTML = `<div class="tb-pv-head"><div style="display:flex;align-items:center;gap:6px;overflow:hidden;"><img src="${w.icon}" alt="" /><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.title}</span></div><button class="tb-pv-close" type="button">×</button></div><div class="tb-pv-thumb"><img src="${w.icon}" alt="" /><span style="font-size:11px;color:var(--text-secondary);">${w.minimized ? '已最小化' : '點擊切換'}</span></div>`;
+          card.querySelector('.tb-pv-close').onclick = (ev) => { ev.stopPropagation(); card.remove(); closeWindow(w.id); };
+          card.querySelector('.tb-pv-thumb').onclick = () => { card.remove(); restoreAndFocus(w.id); };
+          let leaveT = null;
+          const rm = () => { leaveT = setTimeout(() => card.remove(), 220); };
+          btn.addEventListener('pointerleave', rm, { once: true });
+          card.addEventListener('pointerenter', () => clearTimeout(leaveT));
+          card.addEventListener('pointerleave', rm);
+          document.body.appendChild(card);
+        });
+      }
       wrap.appendChild(btn);
     });
   }

@@ -1,3 +1,4 @@
+import { renderMinesweeper } from './apps/extras.js?v=20261128k';
 // Extensible Windows 11 App Registry & Microsoft Store Package Framework
 const STORE_INSTALLED_KEY = 'win11_wusper_store_apps_v1';
 
@@ -157,6 +158,17 @@ export const STORE_CATALOG = [
     height: 540
   },
   {
+    id: 'webapp-minesweeper',
+    title: '經典踩地雷',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: 'Windows 經典 9×9 踩地雷遊戲，支援插旗與連開。',
+    nativeType: 'minesweeper',
+    width: 420,
+    height: 490
+  },
+  {
     id: 'webapp-photopea',
     title: 'Photopea 影像編輯',
     category: '創作設計',
@@ -239,6 +251,7 @@ function buildWebAppEntry(pkg) {
     render: (body) => {
       if (pkg.nativeType === 'vscode') return renderBuiltinVSCode(body);
       if (pkg.nativeType === '2048') return renderBuiltin2048(body);
+      if (pkg.nativeType === 'minesweeper') return renderMinesweeper(body);
       const src = pkg.useProxy ? `/api/proxy?url=${encodeURIComponent(pkg.url)}` : pkg.url;
       body.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"></iframe>`;
     }
