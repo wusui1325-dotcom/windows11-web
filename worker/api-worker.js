@@ -154,7 +154,7 @@ export default {
           if (src.startsWith('data:')) return m;
           try {
             const abs = new URL(src, finalUrl).href;
-            return `${pre}src="/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}"`;
+            return `${pre}src="${url.origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}"`;
           } catch { return m; }
         });
 
@@ -224,7 +224,7 @@ export default {
             if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('blob:') || rawSrc.startsWith('/api/proxy')) return rawSrc;
             try {
               const abs = new URL(rawSrc, finalUrl).href;
-              return `/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}`;
+              return `${url.origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}`;
             } catch { return rawSrc; }
           };
 
@@ -245,7 +245,7 @@ export default {
   var CUR = ${JSON.stringify(finalUrl)};
   function proxyUrl(u){
     if(!u || u.startsWith('data:') || u.startsWith('blob:') || u.indexOf('/api/proxy') !== -1) return u;
-    try { return '/api/proxy?url=' + encodeURIComponent(new URL(u, CUR).href) + '&ref=' + encodeURIComponent(CUR); } catch(e){ return u; }
+    try { return '${url.origin}/api/proxy?url=' + encodeURIComponent(new URL(u, CUR).href) + '&ref=' + encodeURIComponent(CUR); } catch(e){ return u; }
   }
   function fixImg(img){
     if(!img || img.dataset._pf) return;

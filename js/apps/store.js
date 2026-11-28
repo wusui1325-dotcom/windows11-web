@@ -1,6 +1,6 @@
-import { STORE_CATALOG, isInstalled, installStoreApp, uninstallStoreApp, getAllApps, onAppsChange } from '../appStore.js?v=20261128f';
-import { showToast } from '../desktop.js?v=20261128f';
-import { ICONS } from '../icons.js?v=20261128f';
+import { STORE_CATALOG, isInstalled, installStoreApp, uninstallStoreApp, getAllApps, onAppsChange } from '../appStore.js?v=20261128g';
+import { showToast } from '../desktop.js?v=20261128g';
+import { ICONS } from '../icons.js?v=20261128g';
 
 export function renderStore(body, win, openApp) {
   let tab = 'home';

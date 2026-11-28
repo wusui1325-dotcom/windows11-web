@@ -50,7 +50,7 @@ export const STORE_CATALOG = [
     icon: 'assets/icons/xbox.png',
     desc: '滑動合併數字方塊，挑戰 2048 高分。',
     url: 'https://play2048.co/',
-    useProxy: false,
+    useProxy: true,
     width: 560,
     height: 680
   },
@@ -85,7 +85,7 @@ function loadInstalledFromStorage() {
     const raw = JSON.parse(localStorage.getItem(STORE_INSTALLED_KEY) || '[]');
     if (Array.isArray(raw)) {
       raw.forEach(pkg => {
-        if (pkg && pkg.id && pkg.url) installedApps.set(pkg.id, buildWebAppEntry(pkg));
+        if (pkg && pkg.id && pkg.url) { if (pkg.id === 'webapp-2048') pkg.useProxy = true; installedApps.set(pkg.id, buildWebAppEntry(pkg)); }
       });
     }
   } catch {}

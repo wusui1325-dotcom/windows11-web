@@ -1,9 +1,9 @@
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128f';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128f';
-import { setVolume } from './sounds.js?v=20261128f';
-import { ICONS } from './icons.js?v=20261128f';
-import { onSysInfoChange } from './sysinfo.js?v=20261128f';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261128f';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128g';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128g';
+import { setVolume } from './sounds.js?v=20261128g';
+import { ICONS } from './icons.js?v=20261128g';
+import { onSysInfoChange } from './sysinfo.js?v=20261128g';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261128g';
 
 let calDate = new Date();
 let focusMins = 30;

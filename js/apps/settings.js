@@ -1,13 +1,13 @@
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128f';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128f';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128f';
-import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128f';
-import { ICONS } from '../icons.js?v=20261128f';
-import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128f';
-import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128f';
+} from '../desktop.js?v=20261128g';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128g';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128g';
+import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128g';
+import { ICONS } from '../icons.js?v=20261128g';
+import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128g';
+import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128g';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },

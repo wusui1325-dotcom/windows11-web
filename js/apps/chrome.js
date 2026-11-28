@@ -1,4 +1,4 @@
-import { ICONS } from '../icons.js?v=20261128f';
+import { ICONS } from '../icons.js?v=20261128g';
 
 const BM_KEY = 'win11_chrome_bookmarks_v1';
 const HIST_KEY = 'win11_chrome_history_v1';
