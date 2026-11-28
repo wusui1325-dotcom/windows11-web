@@ -1,23 +1,26 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128e';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128e';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128e';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128e';
-import { renderChrome } from './apps/chrome.js?v=20261128e';
-import { renderExplorer } from './apps/explorer.js?v=20261128e';
-import { renderSettings } from './apps/settings.js?v=20261128e';
-import { renderNotepad } from './apps/notepad.js?v=20261128e';
-import { renderCalculator } from './apps/calculator.js?v=20261128e';
-import { renderTerminal } from './apps/terminal.js?v=20261128e';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128e';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128f';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128f';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128f';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128f';
+import { initSysInfo } from './sysinfo.js?v=20261128f';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128f';
+import { renderChrome } from './apps/chrome.js?v=20261128f';
+import { renderExplorer } from './apps/explorer.js?v=20261128f';
+import { renderSettings } from './apps/settings.js?v=20261128f';
+import { renderNotepad } from './apps/notepad.js?v=20261128f';
+import { renderCalculator } from './apps/calculator.js?v=20261128f';
+import { renderTerminal } from './apps/terminal.js?v=20261128f';
+import { renderStore } from './apps/store.js?v=20261128f';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128f';
 
-const APP_REGISTRY = {
+const BUILTIN_APPS = {
   chrome: {
     id: 'chrome',
     title: 'Google Chrome',
     icon: 'assets/icons/chrome.svg',
     keywords: 'browser web internet 瀏覽器 上網 谷歌',
-    width: 1040,
-    height: 660,
+    width: 1060,
+    height: 670,
     render: (body, win, opts) => renderChrome(body, win, opts?.url || '')
   },
   explorer: {
@@ -29,13 +32,23 @@ const APP_REGISTRY = {
     height: 540,
     render: (body, win, opts) => renderExplorer(body, win, openApp, opts)
   },
+  store: {
+    id: 'store',
+    title: 'Microsoft Store',
+    icon: 'assets/icons/store.png',
+    keywords: 'store shop app install 商店 應用商店 下載',
+    width: 920,
+    height: 600,
+    singleInstance: true,
+    render: (body, win) => renderStore(body, win, openApp)
+  },
   settings: {
     id: 'settings',
     title: '設定',
     icon: 'assets/icons/settings.png',
     keywords: 'system personalize dark wallpaper oobe 系統 個人化 桌布',
-    width: 860,
-    height: 560,
+    width: 880,
+    height: 580,
     singleInstance: true,
     render: (body, win, opts) => renderSettings(body, win, opts)
   },
@@ -63,9 +76,9 @@ const APP_REGISTRY = {
     id: 'terminal',
     title: '終端機',
     icon: 'assets/icons/terminal.png',
-    keywords: 'cmd powershell shell cli 指令',
-    width: 740,
-    height: 460,
+    keywords: 'cmd powershell shell cli python node 指令',
+    width: 780,
+    height: 480,
     render: (body, win) => renderTerminal(body, win, openApp)
   },
   paint: {
@@ -105,11 +118,52 @@ const APP_REGISTRY = {
     height: 480,
     singleInstance: true,
     render: (body, win) => renderTaskManager(body, win)
+  },
+  run: {
+    id: 'run',
+    title: '執行',
+    icon: 'assets/icons/terminal.png',
+    keywords: 'run exec 執行',
+    width: 430,
+    height: 220,
+    minWidth: 380,
+    minHeight: 200,
+    singleInstance: true,
+    render: (body, win) => {
+      body.innerHTML = `
+        <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;height:100%;">
+          <div style="font-size:12.5px;color:var(--text-secondary);">輸入程式、資料夾、文件或網際網路資源的名稱，Windows 會為你開啟。</div>
+          <form id="run-form" style="display:flex;align-items:center;gap:10px;">
+            <label style="font-size:13px;white-space:nowrap;">開啟(O):</label>
+            <input id="run-inp" class="oobe-input" style="margin:0;flex:1;padding:7px 10px;font-size:13px;" placeholder="例如：chrome、cmd、notepad、store、https://wusper.com" autocomplete="off" />
+          </form>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:auto;">
+            <button id="run-ok" class="set-btn primary" type="button">確定</button>
+            <button id="run-cancel" class="set-btn" type="button">取消</button>
+          </div>
+        </div>
+      `;
+      const inp = body.querySelector('#run-inp');
+      setTimeout(() => inp.focus(), 60);
+      const exec = () => {
+        const v = inp.value.trim().toLowerCase();
+        if (!v) return;
+        const aliases = { cmd: 'terminal', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
+        if (aliases[v]) openApp(aliases[v]);
+        else if (getApp(v)) openApp(v);
+        else if (/^https?:\/\/|\./.test(v)) openApp('chrome', { url: inp.value.trim() });
+        else showToast('執行', `Windows 找不到「${inp.value.trim()}」。`, 'assets/icons/start.png');
+        closeWindow(win.id);
+      };
+      body.querySelector('#run-form').onsubmit = (e) => { e.preventDefault(); exec(); };
+      body.querySelector('#run-ok').onclick = exec;
+      body.querySelector('#run-cancel').onclick = () => closeWindow(win.id);
+    }
   }
 };
 
 export function openApp(appId, opts = {}) {
-  const app = APP_REGISTRY[appId];
+  const app = getApp(appId);
   if (!app) return;
   openWindow({
     appId: app.id,
@@ -124,23 +178,28 @@ export function openApp(appId, opts = {}) {
   });
 }
 
-// Initialize OS Shell
-initDesktop(openApp);
-initTaskbar(APP_REGISTRY, openApp);
+// Register built-in apps & expose public OS SDK for Store / future extensions
+registerBuiltinApps(BUILTIN_APPS);
+window.Win11OS = { openApp, getApp, getAllApps, installStoreApp, uninstallStoreApp, showToast };
 
-// Keyboard shortcuts
+// Initialize OS Shell & Real Device Telemetry
+initDesktop(openApp);
+initTaskbar(openApp);
+initSysInfo();
+
+// Global Keyboard Shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeAllFlyouts();
   } else if (e.altKey && e.key.toLowerCase() === 's') {
     e.preventDefault();
     document.getElementById('tb-start-btn')?.click();
+  } else if (e.altKey && e.key.toLowerCase() === 'r') {
+    e.preventDefault();
+    openApp('run');
   } else if (e.altKey && e.key === 'F4') {
     const fid = getFocusedWindowId();
-    if (fid) {
-      e.preventDefault();
-      closeWindow(fid);
-    }
+    if (fid) { e.preventDefault(); closeWindow(fid); }
   }
 });
 
@@ -154,7 +213,7 @@ runBootSequence({
     if (mode === 'desktop') {
       document.getElementById('desktop-env').classList.remove('hidden');
       setTimeout(() => {
-        showToast('歡迎使用 Windows 11', `嗨 ${profile.name}！點擊桌面或工作列的 Chrome 即可開始瀏覽。`, 'assets/icons/start.png');
+        showToast('歡迎使用 Windows 11', `嗨 ${profile.name}！已連線真實硬體與即時天氣資料。`, 'assets/icons/start.png');
       }, 600);
     } else {
       showLockScreen();

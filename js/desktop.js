@@ -1,7 +1,7 @@
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128e';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128e';
-import { playStartupChime, playNotifySound } from './sounds.js?v=20261128e';
-import { ICONS } from './icons.js?v=20261128e';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128f';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128f';
+import { playStartupChime, playNotifySound } from './sounds.js?v=20261128f';
+import { ICONS } from './icons.js?v=20261128f';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -324,6 +324,8 @@ export function initDesktop(openApp) {
       'sep',
       { icon: ICONS.globe, label: '開啟 Google Chrome', action: () => openAppFn('chrome') },
       { icon: ICONS.terminal, label: '在終端機中開啟', action: () => openAppFn('terminal') },
+      { icon: ICONS.apps, label: '開啟 Microsoft Store', action: () => openAppFn('store') },
+      { icon: ICONS.forward, label: '執行 (Alt+R)', action: () => openAppFn('run') },
       { icon: ICONS.file, label: '新增文字文件', action: () => {
         const f = createFile('Desktop', { name: `新增文件 ${Date.now().toString().slice(-3)}.txt`, type: 'text', content: '' });
         openAppFn('notepad', { folder: 'Desktop', file: f });
@@ -351,6 +353,7 @@ export function renderDesktopIcons() {
     { name: '資源回收筒', icon: binItems.length ? 'assets/icons/bin-full.png' : 'assets/icons/bin-empty.png', action: () => openAppFn('explorer', { folder: 'RecycleBin' }) },
     { name: 'Google Chrome', icon: 'assets/icons/chrome.svg', action: () => openAppFn('chrome') },
     { name: '檔案總管', icon: 'assets/icons/explorer.png', action: () => openAppFn('explorer') },
+    { name: 'Microsoft Store', icon: 'assets/icons/store.png', action: () => openAppFn('store') },
     { name: '系統設定', icon: 'assets/icons/settings.png', action: () => openAppFn('settings') },
     { name: '終端機', icon: 'assets/icons/terminal.png', action: () => openAppFn('terminal') },
     { name: '小畫家', icon: 'assets/icons/paint.png', action: () => openAppFn('paint') }

@@ -1,4 +1,4 @@
-import { playStartupChime } from './sounds.js?v=20261128e';
+import { playStartupChime } from './sounds.js?v=20261128f';
 
 const OOBE_KEY = 'win11_wusper_oobe_done_v1';
 const USER_KEY = 'win11_wusper_user_v1';
