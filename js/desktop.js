@@ -1,9 +1,12 @@
 import { listFolder, createFile, onFSChange } from './fs.js';
 import { getUserProfile, resetOobe, runBootSequence } from './oobe.js';
 import { playStartupChime, playNotifySound } from './sounds.js';
+import { ICONS } from './icons.js';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
+const ACCENT_KEY = 'win11_wusper_accent_v1';
+const PREFS_KEY = 'win11_wusper_prefs_v1';
 
 export const WALLPAPERS = [
   { id: 'bloom-light', name: 'Windows 11 Bloom (淺色)', src: 'assets/wallpapers/bloom-light.jpg' },
@@ -14,8 +17,68 @@ export const WALLPAPERS = [
   { id: 'flow', name: 'Flow', src: 'assets/wallpapers/flow.jpg' }
 ];
 
+export const ACCENT_COLORS = [
+  { name: 'Windows 藍', hex: '#0067c0' },
+  { name: '天空藍', hex: '#0078d4' },
+  { name: '靛紫', hex: '#6b69d6' },
+  { name: '翡翠綠', hex: '#107c10' },
+  { name: '珊瑚紅', hex: '#d13438' },
+  { name: '琥珀橘', hex: '#ca5010' },
+  { name: '玫瑰粉', hex: '#c239b3' },
+  { name: '石墨灰', hex: '#4c566a' }
+];
+
 const notifications = [];
 let openAppFn = null;
+
+export function getPrefs() {
+  try {
+    return {
+      clock24h: true,
+      taskbarAlign: 'center',
+      showWidgets: true,
+      showSearch: true,
+      showTaskView: true,
+      notifyEnabled: true,
+      chromeProxyDefault: true,
+      ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')
+    };
+  } catch {
+    return { clock24h: true, taskbarAlign: 'center', showWidgets: true, showSearch: true, showTaskView: true, notifyEnabled: true, chromeProxyDefault: true };
+  }
+}
+
+export function savePrefs(patch) {
+  const next = { ...getPrefs(), ...patch };
+  localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+  applyPrefs(next);
+  return next;
+}
+
+export function applyPrefs(p = getPrefs()) {
+  const tb = document.getElementById('taskbar');
+  const wBtn = document.getElementById('tb-widgets-btn');
+  const sBtn = document.getElementById('tb-search-btn');
+  const tvBtn = document.getElementById('tb-taskview-btn');
+  if (wBtn) wBtn.style.display = p.showWidgets ? '' : 'none';
+  if (sBtn) sBtn.style.display = p.showSearch ? '' : 'none';
+  if (tvBtn) tvBtn.style.display = p.showTaskView ? '' : 'none';
+  if (tb) {
+    tb.style.gridTemplateColumns = p.taskbarAlign === 'left' ? 'auto 1fr auto' : '1fr auto 1fr';
+    const center = document.getElementById('tb-center');
+    if (center) center.style.justifyContent = p.taskbarAlign === 'left' ? 'flex-start' : 'center';
+  }
+}
+
+export function getAccent() {
+  return localStorage.getItem(ACCENT_KEY) || '#0067c0';
+}
+
+export function setAccent(hex) {
+  localStorage.setItem(ACCENT_KEY, hex);
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-hover', hex);
+}
 
 export function getTheme() {
   return localStorage.getItem(THEME_KEY) || 'light';
@@ -26,7 +89,6 @@ export function setTheme(theme) {
   localStorage.setItem(THEME_KEY, theme);
   const darkTile = document.querySelector('[data-qs="darkmode"]');
   if (darkTile) darkTile.classList.toggle('active', theme === 'dark');
-  // Auto switch default bloom wallpaper if user hasn't picked a custom non-bloom one
   const curWp = getWallpaper();
   if (theme === 'dark' && curWp === 'assets/wallpapers/bloom-light.jpg') {
     setWallpaper('assets/wallpapers/bloom-dark.jpg');
@@ -46,6 +108,7 @@ export function setWallpaper(src) {
 }
 
 export function showToast(title, message, icon = 'assets/icons/start.png') {
+  if (!getPrefs().notifyEnabled) return;
   playNotifySound();
   notifications.unshift({ title, message, time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }) });
   renderNotifications();
@@ -97,7 +160,7 @@ export function showContextMenu(x, y, items) {
     const btn = document.createElement('button');
     btn.className = 'ctx-item';
     btn.type = 'button';
-    btn.innerHTML = `<span>${item.icon || ''}</span><span>${item.label}</span>`;
+    btn.innerHTML = `<span style="display:flex;align-items:center;opacity:0.85;">${item.icon || ''}</span><span>${item.label}</span>`;
     btn.onclick = () => {
       hideContextMenu();
       item.action();
@@ -129,11 +192,7 @@ export function showLockScreen() {
 export function triggerPowerAction(action) {
   const power = document.getElementById('power-screen');
   const text = document.getElementById('power-screen-text');
-  if (action === 'lock') {
-    showLockScreen();
-    return;
-  }
-  if (action === 'sleep') {
+  if (action === 'lock' || action === 'sleep') {
     showLockScreen();
     return;
   }
@@ -142,10 +201,7 @@ export function triggerPowerAction(action) {
   setTimeout(() => {
     if (action === 'restart') {
       power.classList.add('hidden');
-      runBootSequence({
-        forceOobe: false,
-        onComplete: () => showLockScreen()
-      });
+      runBootSequence({ forceOobe: false, onComplete: () => showLockScreen() });
     } else {
       text.textContent = '已關機 — 按一下任意處重新開機';
       power.querySelector('.win11-spinner').style.display = 'none';
@@ -153,10 +209,7 @@ export function triggerPowerAction(action) {
         power.removeEventListener('click', wake);
         power.querySelector('.win11-spinner').style.display = '';
         power.classList.add('hidden');
-        runBootSequence({
-          forceOobe: false,
-          onComplete: () => showLockScreen()
-        });
+        runBootSequence({ forceOobe: false, onComplete: () => showLockScreen() });
       };
       power.addEventListener('click', wake);
     }
@@ -166,13 +219,19 @@ export function triggerPowerAction(action) {
 export function initDesktop(openApp) {
   openAppFn = openApp;
   setTheme(getTheme());
+  setAccent(getAccent());
   setWallpaper(getWallpaper());
+  applyPrefs();
+
+  const oobeBar = document.getElementById('oobe-bottom-bar');
+  if (oobeBar) {
+    oobeBar.innerHTML = `<span title="網路已連線">${ICONS.wifi}</span><span title="音量">${ICONS.volumeHigh}</span>`;
+  }
 
   const profile = getUserProfile();
   document.getElementById('start-user-name').textContent = profile.name;
   document.getElementById('login-username').textContent = profile.name;
 
-  // Lock screen interactions
   const lock = document.getElementById('lock-screen');
   const lockCover = document.getElementById('lock-cover');
   const lockLogin = document.getElementById('lock-login');
@@ -216,11 +275,9 @@ export function initDesktop(openApp) {
     });
   };
 
-  // Render desktop icons
   renderDesktopIcons();
   onFSChange(renderDesktopIcons);
 
-  // Desktop marquee selection & right-click context menu
   const area = document.getElementById('desktop-area');
   const marquee = document.getElementById('marquee-box');
 
@@ -263,18 +320,18 @@ export function initDesktop(openApp) {
   area.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     showContextMenu(e.clientX, e.clientY, [
-      { icon: '🔄', label: '重新整理', action: () => renderDesktopIcons() },
+      { icon: ICONS.refresh, label: '重新整理', action: () => renderDesktopIcons() },
       'sep',
-      { icon: '🌐', label: '開啟 Google Chrome', action: () => openAppFn('chrome') },
-      { icon: '💻', label: '在終端機中開啟', action: () => openAppFn('terminal') },
-      { icon: '📄', label: '新增文字文件', action: () => {
+      { icon: ICONS.globe, label: '開啟 Google Chrome', action: () => openAppFn('chrome') },
+      { icon: ICONS.terminal, label: '在終端機中開啟', action: () => openAppFn('terminal') },
+      { icon: ICONS.file, label: '新增文字文件', action: () => {
         const f = createFile('Desktop', { name: `新增文件 ${Date.now().toString().slice(-3)}.txt`, type: 'text', content: '' });
         openAppFn('notepad', { folder: 'Desktop', file: f });
       }},
       'sep',
-      { icon: '🌗', label: getTheme() === 'dark' ? '切換至淺色模式' : '切換至深色模式', action: () => setTheme(getTheme() === 'dark' ? 'light' : 'dark') },
-      { icon: '🎨', label: '個人化', action: () => openAppFn('settings', { tab: 'personalize' }) },
-      { icon: '⚙️', label: '顯示設定', action: () => openAppFn('settings', { tab: 'system' }) }
+      { icon: ICONS.darkmode, label: getTheme() === 'dark' ? '切換至淺色模式' : '切換至深色模式', action: () => setTheme(getTheme() === 'dark' ? 'light' : 'dark') },
+      { icon: ICONS.personalize, label: '個人化', action: () => openAppFn('settings', { tab: 'personalize' }) },
+      { icon: ICONS.system, label: '顯示設定', action: () => openAppFn('settings', { tab: 'system' }) }
     ]);
   });
 

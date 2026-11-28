@@ -1,10 +1,9 @@
 import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js';
-import { getTheme, setTheme, clearNotifications, triggerPowerAction, showToast } from './desktop.js';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js';
 import { setVolume } from './sounds.js';
+import { ICONS } from './icons.js';
 
 let calDate = new Date();
-let openAppRef = null;
-let appRegistryRef = null;
 
 export function closeAllFlyouts() {
   ['start-menu', 'quick-settings', 'calendar-panel', 'widgets-panel'].forEach(id => {
@@ -22,10 +21,36 @@ function toggleFlyout(id) {
 }
 
 export function initTaskbar(appRegistry, openApp) {
-  appRegistryRef = appRegistry;
-  openAppRef = openApp;
-
   const pinnedIds = ['explorer', 'chrome', 'settings', 'notepad', 'calculator', 'terminal', 'paint'];
+
+  // Inject crisp Fluent SVG Icons into Quick Settings & Power Popup
+  const qsTilesEl = document.getElementById('qs-tiles');
+  const qsDefs = [
+    { key: 'wifi', label: 'Wi-Fi', icon: ICONS.wifi, active: true },
+    { key: 'bluetooth', label: '藍牙', icon: ICONS.bluetooth, active: true },
+    { key: 'airplane', label: '飛航模式', icon: ICONS.airplane, active: false },
+    { key: 'nightlight', label: '夜間光線', icon: ICONS.nightlight, active: false },
+    { key: 'darkmode', label: '深色模式', icon: ICONS.darkmode, active: getTheme() === 'dark' },
+    { key: 'battery', label: '省電模式', icon: ICONS.battery, active: false }
+  ];
+  qsTilesEl.innerHTML = qsDefs.map(t => `
+    <button class="qs-tile ${t.active ? 'active' : ''}" data-qs="${t.key}" type="button">
+      <div class="qs-tile-btn">${t.icon}</div><span>${t.label}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('qs-bright-icon').innerHTML = ICONS.brightness;
+  document.getElementById('qs-vol-icon').innerHTML = ICONS.volumeHigh;
+  document.getElementById('qs-battery-info').innerHTML = `${ICONS.battery}<span>94% · 已插電</span>`;
+  document.getElementById('qs-open-settings').innerHTML = ICONS.settings;
+
+  const powerPopup = document.getElementById('power-popup');
+  powerPopup.innerHTML = `
+    <button data-power="lock" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.lock}<span>鎖定</span></button>
+    <button data-power="sleep" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.nightlight}<span>睡眠</span></button>
+    <button data-power="restart" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.refresh}<span>重新啟動</span></button>
+    <button data-power="shutdown" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.power}<span>關機</span></button>
+  `;
 
   function renderTaskbarApps() {
     const wrap = document.getElementById('tb-apps');
@@ -64,7 +89,6 @@ export function initTaskbar(appRegistry, openApp) {
   onWindowsChange(renderTaskbarApps);
   renderTaskbarApps();
 
-  // Start Menu pinned & all apps
   const pinnedGrid = document.getElementById('start-pinned-grid');
   const allAppsList = document.getElementById('start-all-apps-list');
   const recGrid = document.getElementById('start-recommended-grid');
@@ -89,7 +113,7 @@ export function initTaskbar(appRegistry, openApp) {
     { title: 'Google Chrome', sub: '最近新增 · 瀏覽器', icon: 'assets/icons/chrome.svg', app: 'chrome' },
     { title: '歡迎使用 Windows 11.txt', sub: '桌面 · 文字文件', icon: 'assets/icons/txt.svg', app: 'notepad' },
     { title: '系統設定', sub: '個人化與深色模式', icon: 'assets/icons/settings.png', app: 'settings' },
-    { title: 'Windows 終端機', sub: 'PowerShell / CMD', icon: 'assets/icons/terminal.png', app: 'terminal' }
+    { title: 'Windows 終端機', sub: 'PowerShell / 網路指令', icon: 'assets/icons/terminal.png', app: 'terminal' }
   ];
   recGrid.innerHTML = '';
   recItems.forEach(item => {
@@ -101,7 +125,6 @@ export function initTaskbar(appRegistry, openApp) {
     recGrid.appendChild(btn);
   });
 
-  // Start menu view toggles & search
   const mainView = document.getElementById('start-main-view');
   const allView = document.getElementById('start-all-apps-view');
   const searchRes = document.getElementById('start-search-results');
@@ -138,7 +161,6 @@ export function initTaskbar(appRegistry, openApp) {
     });
   };
 
-  // Start / Search / Widgets / Quick Settings / Calendar / Show Desktop buttons
   document.getElementById('tb-start-btn').onclick = (e) => {
     e.stopPropagation();
     toggleFlyout('start-menu');
@@ -168,7 +190,6 @@ export function initTaskbar(appRegistry, openApp) {
     minimizeAllWindows();
   };
 
-  // Task View
   document.getElementById('tb-taskview-btn').onclick = (e) => {
     e.stopPropagation();
     const ov = document.getElementById('taskview-overlay');
@@ -195,15 +216,12 @@ export function initTaskbar(appRegistry, openApp) {
     if (e.target.id === 'taskview-overlay') e.target.classList.add('hidden');
   };
 
-  // Language switcher
   const langBtn = document.getElementById('tb-lang-btn');
   langBtn.onclick = () => {
     const cur = langBtn.querySelector('span').textContent;
     langBtn.querySelector('span').textContent = cur === '中' ? 'ENG' : '中';
   };
 
-  // Power popup in Start Menu
-  const powerPopup = document.getElementById('power-popup');
   document.getElementById('start-power-btn').onclick = (e) => {
     e.stopPropagation();
     powerPopup.classList.toggle('hidden');
@@ -215,7 +233,6 @@ export function initTaskbar(appRegistry, openApp) {
     };
   });
 
-  // Quick Settings Tiles & Sliders
   document.querySelectorAll('.qs-tile').forEach(tile => {
     tile.onclick = () => {
       const key = tile.dataset.qs;
@@ -240,28 +257,24 @@ export function initTaskbar(appRegistry, openApp) {
   document.getElementById('qs-volume').oninput = (e) => {
     const val = Number(e.target.value);
     setVolume(val);
-    document.getElementById('qs-vol-icon').textContent = val === 0 ? '🔇' : val < 45 ? '🔉' : '🔊';
+    document.getElementById('qs-vol-icon').innerHTML = val === 0 ? ICONS.volumeMute : ICONS.volumeHigh;
   };
   document.getElementById('qs-open-settings').onclick = () => { closeAllFlyouts(); openApp('settings'); };
   document.getElementById('clear-notifs-btn').onclick = clearNotifications;
 
-  // Widgets quick launch buttons
   document.querySelectorAll('[data-open-app]').forEach(btn => {
     btn.onclick = () => { closeAllFlyouts(); openApp(btn.dataset.openApp); };
   });
 
-  // Calendar nav
   document.getElementById('cal-prev').onclick = () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); };
   document.getElementById('cal-next').onclick = () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); };
 
-  // Close flyouts when clicking outside
   document.addEventListener('mousedown', (e) => {
     if (!e.target.closest('.flyout-panel') && !e.target.closest('.taskbar')) {
       closeAllFlyouts();
     }
   });
 
-  // Live Clock & System monitor in Widgets
   updateClock();
   setInterval(updateClock, 1000);
   setInterval(() => {
@@ -276,7 +289,8 @@ export function initTaskbar(appRegistry, openApp) {
 
 function updateClock() {
   const now = new Date();
-  const timeStr = now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const is24h = getPrefs().clock24h;
+  const timeStr = now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', hour12: !is24h });
   const dateStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 

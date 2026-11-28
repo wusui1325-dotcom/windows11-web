@@ -1,4 +1,5 @@
 import { listFolder, createFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js';
+import { ICONS } from '../icons.js';
 
 const FOLDERS = [
   { id: 'Desktop', label: '桌面', icon: 'assets/icons/desktop.png' },
@@ -18,10 +19,10 @@ export function renderExplorer(body, win, openApp, opts = {}) {
   body.innerHTML = `
     <div class="explorer-app">
       <div class="exp-toolbar">
-        <button class="exp-btn" data-act="new-txt" type="button">➕ 新增文字檔</button>
-        <button class="exp-btn" data-act="delete" type="button">🗑️ 刪除</button>
-        <button class="exp-btn hidden" data-act="restore" type="button">↩️ 還原</button>
-        <button class="exp-btn hidden" data-act="empty-bin" type="button">🧹 清理資源回收筒</button>
+        <button class="exp-btn" data-act="new-txt" type="button">${ICONS.plus}<span>新增文字檔</span></button>
+        <button class="exp-btn" data-act="delete" type="button">${ICONS.trash}<span>刪除</span></button>
+        <button class="exp-btn hidden" data-act="restore" type="button">${ICONS.restore}<span>還原</span></button>
+        <button class="exp-btn hidden" data-act="empty-bin" type="button">${ICONS.trash}<span>清理資源回收筒</span></button>
       </div>
       <div class="exp-nav-bar">
         <div class="exp-path-bar" id="exp-path"></div>

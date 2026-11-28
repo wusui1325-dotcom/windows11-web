@@ -1,18 +1,19 @@
 import { createFile, getAllImages } from '../fs.js';
 import { setWallpaper, showToast } from '../desktop.js';
 import { getWindows, closeWindow } from '../wm.js';
+import { ICONS } from '../icons.js';
 
 // 1. PAINT
 export function renderPaint(body) {
   body.innerHTML = `
     <div class="paint-app">
       <div class="paint-bar">
-        <button class="active" data-tool="brush" type="button">🖌️ 畫筆</button>
-        <button data-tool="eraser" type="button">🧽 橡皮擦</button>
+        <button class="active" data-tool="brush" type="button" style="display:flex;align-items:center;gap:5px;">${ICONS.brush}<span>畫筆</span></button>
+        <button data-tool="eraser" type="button" style="display:flex;align-items:center;gap:5px;">${ICONS.eraser}<span>橡皮擦</span></button>
         <label style="font-size:12px;display:flex;align-items:center;gap:5px;">色彩 <input type="color" id="p-color" value="#0067c0" /></label>
         <label style="font-size:12px;display:flex;align-items:center;gap:5px;">粗細 <input type="range" id="p-size" min="2" max="28" value="5" style="width:80px;" /></label>
-        <button data-act="clear" type="button">🗑️ 清除</button>
-        <button data-act="save" type="button">💾 存檔至圖片</button>
+        <button data-act="clear" type="button" style="display:flex;align-items:center;gap:5px;">${ICONS.trash}<span>清除</span></button>
+        <button data-act="save" type="button" style="display:flex;align-items:center;gap:5px;">${ICONS.save}<span>存檔至圖片</span></button>
       </div>
       <div class="paint-canvas-wrap">
         <canvas class="paint-canvas" width="760" height="440"></canvas>
@@ -83,11 +84,11 @@ export function renderPhotos(body, win, opts = {}) {
     <div class="photos-app">
       <div class="photos-toolbar">
         <div style="display:flex;gap:6px;">
-          <button data-act="zin" type="button">🔍+</button>
-          <button data-act="zout" type="button">🔍-</button>
-          <button data-act="rot" type="button">↻ 旋轉</button>
+          <button data-act="zin" type="button" style="display:flex;align-items:center;gap:4px;">${ICONS.zoomIn}<span>放大</span></button>
+          <button data-act="zout" type="button" style="display:flex;align-items:center;gap:4px;">${ICONS.zoomOut}<span>縮小</span></button>
+          <button data-act="rot" type="button" style="display:flex;align-items:center;gap:4px;">${ICONS.rotate}<span>旋轉</span></button>
         </div>
-        <button data-act="setwp" type="button">🖼️ 設為桌面背景</button>
+        <button data-act="setwp" type="button" style="display:flex;align-items:center;gap:5px;">${ICONS.image}<span>設為桌面背景</span></button>
       </div>
       <div class="photos-stage"><img id="ph-img" src="${curSrc}" alt="" /></div>
       <div class="photos-strip"></div>
