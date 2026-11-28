@@ -1,14 +1,14 @@
-import { runBootSequence, getUserProfile } from './oobe.js';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js';
-import { initDesktop, showLockScreen, showToast } from './desktop.js';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js';
-import { renderChrome } from './apps/chrome.js';
-import { renderExplorer } from './apps/explorer.js';
-import { renderSettings } from './apps/settings.js';
-import { renderNotepad } from './apps/notepad.js';
-import { renderCalculator } from './apps/calculator.js';
-import { renderTerminal } from './apps/terminal.js';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128d';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128d';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128d';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128d';
+import { renderChrome } from './apps/chrome.js?v=20261128d';
+import { renderExplorer } from './apps/explorer.js?v=20261128d';
+import { renderSettings } from './apps/settings.js?v=20261128d';
+import { renderNotepad } from './apps/notepad.js?v=20261128d';
+import { renderCalculator } from './apps/calculator.js?v=20261128d';
+import { renderTerminal } from './apps/terminal.js?v=20261128d';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128d';
 
 const APP_REGISTRY = {
   chrome: {

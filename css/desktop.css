@@ -1103,3 +1103,103 @@
   .tb-search-pill { width: 38px; padding: 0; justify-content: center; }
   .start-pinned-grid { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Tray Overflow Flyout (^) */
+.tray-overflow-panel {
+  right: 176px;
+  bottom: calc(var(--taskbar-h) + 12px);
+  width: 184px;
+  padding: 10px;
+  transform: translateY(14px);
+}
+.tray-overflow-panel.open { transform: translateY(0); }
+.tray-overflow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tray-ov-item {
+  height: 46px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+.tray-ov-item:hover { background: var(--bg-hover); }
+.tray-ov-item img { width: 22px; height: 22px; object-fit: contain; }
+
+/* IME / Language Flyout */
+.ime-panel {
+  right: 130px;
+  bottom: calc(var(--taskbar-h) + 12px);
+  width: 248px;
+  padding: 8px;
+  transform: translateY(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ime-panel.open { transform: translateY(0); }
+.ime-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+}
+.ime-opt:hover { background: var(--bg-hover); }
+.ime-opt.active { background: var(--bg-active); font-weight: 600; }
+.ime-opt.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.ime-code {
+  width: 34px;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  color: var(--accent);
+}
+
+/* Focus Timer bar in Calendar Panel */
+.cal-focus-bar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-focus-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-focus-step button {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  cursor: pointer;
+}
+.cal-focus-step button:hover { background: var(--bg-hover); }

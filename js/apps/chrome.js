@@ -1,5 +1,5 @@
-import { ICONS } from '../icons.js';
-import { getPrefs } from '../desktop.js';
+import { ICONS } from '../icons.js?v=20261128d';
+import { getPrefs } from '../desktop.js?v=20261128d';
 
 // Sites that work directly in client-side iframe (zero CF 429/rate limits)
 const DIRECT_FRIENDLY_HOSTS = [

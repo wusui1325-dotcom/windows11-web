@@ -134,10 +134,13 @@ export function restoreAndFocus(id) {
   const win = windows.get(id);
   if (!win) return;
   if (win.minimized) {
+    clearTimeout(win._minTimer);
     win.minimized = false;
+    win.el.classList.remove('minimized-hidden');
+    win.el.offsetHeight;
     win.el.classList.add('animating');
     win.el.classList.remove('minimized');
-    setTimeout(() => win.el.classList.remove('animating'), 220);
+    win._minTimer = setTimeout(() => win.el.classList.remove('animating'), 250);
   }
   focusWindow(id);
 }
@@ -145,11 +148,15 @@ export function restoreAndFocus(id) {
 export function minimizeWindow(id) {
   const win = windows.get(id);
   if (!win) return;
+  clearTimeout(win._minTimer);
   win.minimized = true;
   win.el.classList.add('animating', 'minimized');
   win.el.classList.remove('focused');
   if (focusedWinId === id) focusedWinId = null;
-  setTimeout(() => win.el.classList.remove('animating'), 220);
+  win._minTimer = setTimeout(() => {
+    win.el.classList.remove('animating');
+    if (win.minimized) win.el.classList.add('minimized-hidden');
+  }, 240);
   emitChange();
 }
 

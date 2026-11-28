@@ -8,11 +8,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Windows 11 — Web Experience</title>
   <link rel="icon" type="image/png" href="assets/icons/start.png" />
-  <link rel="stylesheet" href="css/core.css?v=20261128c" />
-  <link rel="stylesheet" href="css/oobe.css?v=20261128c" />
-  <link rel="stylesheet" href="css/desktop.css?v=20261128c" />
-  <link rel="stylesheet" href="css/window.css?v=20261128c" />
-  <link rel="stylesheet" href="css/apps.css?v=20261128c" />
+  <link rel="stylesheet" href="css/core.css?v=20261128d" />
+  <link rel="stylesheet" href="css/oobe.css?v=20261128d" />
+  <link rel="stylesheet" href="css/desktop.css?v=20261128d" />
+  <link rel="stylesheet" href="css/window.css?v=20261128d" />
+  <link rel="stylesheet" href="css/apps.css?v=20261128d" />
 </head>
 <body>
   <!-- Brightness & Night Light Overlays -->
@@ -210,6 +210,14 @@
       </div>
     </div>
 
+    <!-- Hidden Icons Overflow Flyout (^) -->
+    <div id="tray-overflow-panel" class="flyout-panel tray-overflow-panel">
+      <div id="tray-overflow-grid" class="tray-overflow-grid"></div>
+    </div>
+
+    <!-- IME / Language Flyout (中 / ENG / あ) -->
+    <div id="ime-panel" class="flyout-panel ime-panel"></div>
+
     <!-- Quick Settings Flyout (Fluent SVG Icons injected by JS) -->
     <div id="quick-settings" class="flyout-panel quick-settings">
       <div class="qs-tiles" id="qs-tiles"></div>
@@ -250,6 +258,14 @@
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
         <div id="cal-days" class="cal-days"></div>
+        <div class="cal-focus-bar" id="cal-focus-bar">
+          <div class="cal-focus-step">
+            <button id="focus-minus" type="button">-</button>
+            <span id="focus-mins" style="font-size:12px;min-width:54px;text-align:center;">30 分鐘</span>
+            <button id="focus-plus" type="button">+</button>
+          </div>
+          <button id="focus-start-btn" class="set-btn primary" style="padding:4px 12px;font-size:12px;" type="button">專注</button>
+        </div>
       </div>
     </div>
 
@@ -303,6 +319,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/main.js?v=20261128c"></script>
+  <script type="module" src="js/main.js?v=20261128d"></script>
 </body>
 </html>

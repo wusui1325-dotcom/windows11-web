@@ -1,12 +1,15 @@
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js';
-import { setVolume } from './sounds.js';
-import { ICONS } from './icons.js';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128d';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128d';
+import { setVolume } from './sounds.js?v=20261128d';
+import { ICONS } from './icons.js?v=20261128d';
 
 let calDate = new Date();
+let focusMins = 30;
+let focusTimerId = null;
+let focusRemainSec = 0;
 
 export function closeAllFlyouts() {
-  ['start-menu', 'quick-settings', 'calendar-panel', 'widgets-panel'].forEach(id => {
+  ['start-menu', 'quick-settings', 'calendar-panel', 'widgets-panel', 'tray-overflow-panel', 'ime-panel'].forEach(id => {
     document.getElementById(id)?.classList.remove('open');
   });
   document.getElementById('power-popup')?.classList.add('hidden');
@@ -15,6 +18,7 @@ export function closeAllFlyouts() {
 
 function toggleFlyout(id) {
   const el = document.getElementById(id);
+  if (!el) return;
   const wasOpen = el.classList.contains('open');
   closeAllFlyouts();
   if (!wasOpen) el.classList.add('open');
@@ -23,7 +27,7 @@ function toggleFlyout(id) {
 export function initTaskbar(appRegistry, openApp) {
   const pinnedIds = ['explorer', 'chrome', 'settings', 'notepad', 'calculator', 'terminal', 'paint'];
 
-  // Inject crisp Fluent SVG Icons into Quick Settings & Power Popup
+  // 1. Quick Settings Fluent SVG Icons
   const qsTilesEl = document.getElementById('qs-tiles');
   const qsDefs = [
     { key: 'wifi', label: 'Wi-Fi', icon: ICONS.wifi, active: true },
@@ -44,6 +48,68 @@ export function initTaskbar(appRegistry, openApp) {
   document.getElementById('qs-battery-info').innerHTML = `${ICONS.battery}<span>94% · 已插電</span>`;
   document.getElementById('qs-open-settings').innerHTML = ICONS.settings;
 
+  // 2. Hidden Icons Overflow Flyout (^)
+  const trayOvGrid = document.getElementById('tray-overflow-grid');
+  if (trayOvGrid) {
+    const ovApps = [
+      { label: '安全性', icon: 'assets/icons/defender.png', action: () => openApp('settings', { tab: 'privacy' }) },
+      { label: 'OneDrive', icon: 'assets/icons/onedrive.png', action: () => openApp('explorer', { folder: 'Documents' }) },
+      { label: '工作管理員', icon: 'assets/icons/taskmanager.png', action: () => openApp('taskmanager') },
+      { label: 'Chrome', icon: 'assets/icons/chrome.svg', action: () => openApp('chrome') },
+      { label: '終端機', icon: 'assets/icons/terminal.png', action: () => openApp('terminal') },
+      { label: '設定', icon: 'assets/icons/settings.png', action: () => openApp('settings') }
+    ];
+    trayOvGrid.innerHTML = '';
+    ovApps.forEach(item => {
+      const b = document.createElement('button');
+      b.className = 'tray-ov-item';
+      b.type = 'button';
+      b.title = item.label;
+      b.innerHTML = `<img src="${item.icon}" alt="" /><span>${item.label}</span>`;
+      b.onclick = () => { closeAllFlyouts(); item.action(); };
+      trayOvGrid.appendChild(b);
+    });
+  }
+
+  // 3. IME / Language Flyout (中 / ENG / あ)
+  const imePanel = document.getElementById('ime-panel');
+  const langBtn = document.getElementById('tb-lang-btn');
+  const IME_OPTS = [
+    { code: '中', title: '中文 (繁體，香港特別行政區)', sub: '微軟倉頡 / 速成' },
+    { code: '注', title: '中文 (繁體，台灣)', sub: '微軟注音' },
+    { code: 'ENG', title: 'English (United States)', sub: 'US Keyboard' },
+    { code: 'あ', title: '日本語', sub: 'Microsoft IME' }
+  ];
+  let activeIme = '中';
+  function renderImePanel() {
+    if (!imePanel) return;
+    imePanel.innerHTML = '';
+    IME_OPTS.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = `ime-opt ${opt.code === activeIme ? 'active' : ''}`;
+      btn.type = 'button';
+      btn.innerHTML = `<span class="ime-code">${opt.code}</span><div><div style="font-size:12.5px;">${opt.title}</div><div style="font-size:11px;color:var(--text-secondary);">${opt.sub}</div></div>`;
+      btn.onclick = () => {
+        activeIme = opt.code;
+        langBtn.querySelector('span').textContent = opt.code;
+        renderImePanel();
+        closeAllFlyouts();
+      };
+      imePanel.appendChild(btn);
+    });
+  }
+  renderImePanel();
+
+  document.getElementById('tb-tray-chevron').onclick = (e) => {
+    e.stopPropagation();
+    toggleFlyout('tray-overflow-panel');
+  };
+  langBtn.onclick = (e) => {
+    e.stopPropagation();
+    toggleFlyout('ime-panel');
+  };
+
+  // 4. Power Popup
   const powerPopup = document.getElementById('power-popup');
   powerPopup.innerHTML = `
     <button data-power="lock" type="button" style="display:flex;align-items:center;gap:9px;">${ICONS.lock}<span>鎖定</span></button>
@@ -74,13 +140,9 @@ export function initTaskbar(appRegistry, openApp) {
       btn.innerHTML = `<img src="${app.icon}" alt="${app.title}" />`;
       btn.onclick = () => {
         closeAllFlyouts();
-        if (!isRunning) {
-          openApp(appId);
-        } else if (isFocused) {
-          minimizeWindow(appWins[appWins.length - 1].id);
-        } else {
-          restoreAndFocus(appWins[appWins.length - 1].id);
-        }
+        if (!isRunning) openApp(appId);
+        else if (isFocused) minimizeWindow(appWins[appWins.length - 1].id);
+        else restoreAndFocus(appWins[appWins.length - 1].id);
       };
       wrap.appendChild(btn);
     });
@@ -113,7 +175,7 @@ export function initTaskbar(appRegistry, openApp) {
     { title: 'Google Chrome', sub: '最近新增 · 瀏覽器', icon: 'assets/icons/chrome.svg', app: 'chrome' },
     { title: '歡迎使用 Windows 11.txt', sub: '桌面 · 文字文件', icon: 'assets/icons/txt.svg', app: 'notepad' },
     { title: '系統設定', sub: '個人化與深色模式', icon: 'assets/icons/settings.png', app: 'settings' },
-    { title: 'Windows 終端機', sub: 'PowerShell / 網路指令', icon: 'assets/icons/terminal.png', app: 'terminal' }
+    { title: 'Windows 終端機', sub: '真實 Python / Node / 網路指令', icon: 'assets/icons/terminal.png', app: 'terminal' }
   ];
   recGrid.innerHTML = '';
   recItems.forEach(item => {
@@ -130,65 +192,26 @@ export function initTaskbar(appRegistry, openApp) {
   const searchRes = document.getElementById('start-search-results');
   const searchInput = document.getElementById('start-search-input');
 
-  document.getElementById('start-all-apps-btn').onclick = () => {
-    mainView.classList.add('hidden');
-    allView.classList.remove('hidden');
-  };
-  document.getElementById('start-back-btn').onclick = () => {
-    allView.classList.add('hidden');
-    mainView.classList.remove('hidden');
-  };
+  document.getElementById('start-all-apps-btn').onclick = () => { mainView.classList.add('hidden'); allView.classList.remove('hidden'); };
+  document.getElementById('start-back-btn').onclick = () => { allView.classList.add('hidden'); mainView.classList.remove('hidden'); };
 
   searchInput.oninput = () => {
     const q = searchInput.value.trim().toLowerCase();
-    if (!q) {
-      searchRes.classList.add('hidden');
-      mainView.classList.remove('hidden');
-      allView.classList.add('hidden');
-      return;
-    }
-    mainView.classList.add('hidden');
-    allView.classList.add('hidden');
-    searchRes.classList.remove('hidden');
-    const matches = Object.values(appRegistry).filter(a =>
-      a.title.toLowerCase().includes(q) || a.id.includes(q) || (a.keywords || '').toLowerCase().includes(q)
-    );
+    if (!q) { searchRes.classList.add('hidden'); mainView.classList.remove('hidden'); allView.classList.add('hidden'); return; }
+    mainView.classList.add('hidden'); allView.classList.add('hidden'); searchRes.classList.remove('hidden');
+    const matches = Object.values(appRegistry).filter(a => a.title.toLowerCase().includes(q) || a.id.includes(q) || (a.keywords || '').toLowerCase().includes(q));
     searchRes.innerHTML = matches.length
       ? matches.map(a => `<button class="start-list-row" data-app="${a.id}" type="button"><img src="${a.icon}" alt="" /><span>${a.title}</span></button>`).join('')
       : `<div style="padding:20px;color:var(--text-muted);text-align:center;">找不到符合「${q}」的應用程式</div>`;
-    searchRes.querySelectorAll('[data-app]').forEach(b => {
-      b.onclick = () => { closeAllFlyouts(); openApp(b.dataset.app); };
-    });
+    searchRes.querySelectorAll('[data-app]').forEach(b => { b.onclick = () => { closeAllFlyouts(); openApp(b.dataset.app); }; });
   };
 
-  document.getElementById('tb-start-btn').onclick = (e) => {
-    e.stopPropagation();
-    toggleFlyout('start-menu');
-    searchInput.value = '';
-    searchInput.oninput();
-  };
-  document.getElementById('tb-search-btn').onclick = (e) => {
-    e.stopPropagation();
-    toggleFlyout('start-menu');
-    setTimeout(() => searchInput.focus(), 80);
-  };
-  document.getElementById('tb-widgets-btn').onclick = (e) => {
-    e.stopPropagation();
-    toggleFlyout('widgets-panel');
-  };
-  document.getElementById('tb-quick-btn').onclick = (e) => {
-    e.stopPropagation();
-    toggleFlyout('quick-settings');
-  };
-  document.getElementById('tb-clock-btn').onclick = (e) => {
-    e.stopPropagation();
-    renderCalendar();
-    toggleFlyout('calendar-panel');
-  };
-  document.getElementById('tb-show-desktop').onclick = () => {
-    closeAllFlyouts();
-    minimizeAllWindows();
-  };
+  document.getElementById('tb-start-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('start-menu'); searchInput.value = ''; searchInput.oninput(); };
+  document.getElementById('tb-search-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('start-menu'); setTimeout(() => searchInput.focus(), 80); };
+  document.getElementById('tb-widgets-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('widgets-panel'); };
+  document.getElementById('tb-quick-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('quick-settings'); };
+  document.getElementById('tb-clock-btn').onclick = (e) => { e.stopPropagation(); renderCalendar(); toggleFlyout('calendar-panel'); };
+  document.getElementById('tb-show-desktop').onclick = () => { closeAllFlyouts(); minimizeAllWindows(); };
 
   document.getElementById('tb-taskview-btn').onclick = (e) => {
     e.stopPropagation();
@@ -203,43 +226,21 @@ export function initTaskbar(appRegistry, openApp) {
         const card = document.createElement('div');
         card.className = 'tv-card';
         card.innerHTML = `<div class="tv-card-head"><img src="${w.icon}" alt="" /><span>${w.title}</span></div><div class="tv-card-body">${w.minimized ? '已最小化' : '執行中'} — 點擊切換</div>`;
-        card.onclick = () => {
-          ov.classList.add('hidden');
-          restoreAndFocus(w.id);
-        };
+        card.onclick = () => { ov.classList.add('hidden'); restoreAndFocus(w.id); };
         grid.appendChild(card);
       });
       ov.classList.remove('hidden');
     }
   };
-  document.getElementById('taskview-overlay').onclick = (e) => {
-    if (e.target.id === 'taskview-overlay') e.target.classList.add('hidden');
-  };
+  document.getElementById('taskview-overlay').onclick = (e) => { if (e.target.id === 'taskview-overlay') e.target.classList.add('hidden'); };
 
-  const langBtn = document.getElementById('tb-lang-btn');
-  langBtn.onclick = () => {
-    const cur = langBtn.querySelector('span').textContent;
-    langBtn.querySelector('span').textContent = cur === '中' ? 'ENG' : '中';
-  };
-
-  document.getElementById('start-power-btn').onclick = (e) => {
-    e.stopPropagation();
-    powerPopup.classList.toggle('hidden');
-  };
-  powerPopup.querySelectorAll('[data-power]').forEach(btn => {
-    btn.onclick = () => {
-      closeAllFlyouts();
-      triggerPowerAction(btn.dataset.power);
-    };
-  });
+  document.getElementById('start-power-btn').onclick = (e) => { e.stopPropagation(); powerPopup.classList.toggle('hidden'); };
+  powerPopup.querySelectorAll('[data-power]').forEach(btn => { btn.onclick = () => { closeAllFlyouts(); triggerPowerAction(btn.dataset.power); }; });
 
   document.querySelectorAll('.qs-tile').forEach(tile => {
     tile.onclick = () => {
       const key = tile.dataset.qs;
-      if (key === 'darkmode') {
-        setTheme(getTheme() === 'dark' ? 'light' : 'dark');
-        return;
-      }
+      if (key === 'darkmode') { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); return; }
       tile.classList.toggle('active');
       if (key === 'nightlight') {
         document.getElementById('nightlight-overlay').style.opacity = tile.classList.contains('active') ? '1' : '0';
@@ -251,8 +252,7 @@ export function initTaskbar(appRegistry, openApp) {
   });
 
   document.getElementById('qs-brightness').oninput = (e) => {
-    const val = Number(e.target.value);
-    document.getElementById('brightness-overlay').style.opacity = String((100 - val) / 100);
+    document.getElementById('brightness-overlay').style.opacity = String((100 - Number(e.target.value)) / 100);
   };
   document.getElementById('qs-volume').oninput = (e) => {
     const val = Number(e.target.value);
@@ -262,17 +262,47 @@ export function initTaskbar(appRegistry, openApp) {
   document.getElementById('qs-open-settings').onclick = () => { closeAllFlyouts(); openApp('settings'); };
   document.getElementById('clear-notifs-btn').onclick = clearNotifications;
 
-  document.querySelectorAll('[data-open-app]').forEach(btn => {
-    btn.onclick = () => { closeAllFlyouts(); openApp(btn.dataset.openApp); };
-  });
+  // Calendar Focus Timer Controls
+  const fMinus = document.getElementById('focus-minus');
+  const fPlus = document.getElementById('focus-plus');
+  const fLabel = document.getElementById('focus-mins');
+  const fStart = document.getElementById('focus-start-btn');
+  if (fMinus && fPlus && fStart) {
+    fMinus.onclick = () => { if (!focusTimerId) { focusMins = Math.max(5, focusMins - 5); fLabel.textContent = `${focusMins} 分鐘`; } };
+    fPlus.onclick = () => { if (!focusTimerId) { focusMins = Math.min(120, focusMins + 5); fLabel.textContent = `${focusMins} 分鐘`; } };
+    fStart.onclick = () => {
+      if (focusTimerId) {
+        clearInterval(focusTimerId);
+        focusTimerId = null;
+        fStart.textContent = '專注';
+        fLabel.textContent = `${focusMins} 分鐘`;
+        return;
+      }
+      focusRemainSec = focusMins * 60;
+      fStart.textContent = '停止';
+      showToast('專注工作階段', `已開始 ${focusMins} 分鐘專注計時。`, 'assets/icons/clock.png');
+      focusTimerId = setInterval(() => {
+        focusRemainSec--;
+        const m = String(Math.floor(focusRemainSec / 60)).padStart(2, '0');
+        const s = String(focusRemainSec % 60).padStart(2, '0');
+        fLabel.textContent = `${m}:${s}`;
+        if (focusRemainSec <= 0) {
+          clearInterval(focusTimerId);
+          focusTimerId = null;
+          fStart.textContent = '專注';
+          fLabel.textContent = `${focusMins} 分鐘`;
+          showToast('專注完成', '你的專注工作階段已結束！', 'assets/icons/clock.png');
+        }
+      }, 1000);
+    };
+  }
 
+  document.querySelectorAll('[data-open-app]').forEach(btn => { btn.onclick = () => { closeAllFlyouts(); openApp(btn.dataset.openApp); }; });
   document.getElementById('cal-prev').onclick = () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); };
   document.getElementById('cal-next').onclick = () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); };
 
   document.addEventListener('mousedown', (e) => {
-    if (!e.target.closest('.flyout-panel') && !e.target.closest('.taskbar')) {
-      closeAllFlyouts();
-    }
+    if (!e.target.closest('.flyout-panel') && !e.target.closest('.taskbar')) closeAllFlyouts();
   });
 
   updateClock();

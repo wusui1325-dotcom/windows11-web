@@ -1,11 +1,11 @@
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js';
-import { emptyRecycleBin, listFolder } from '../fs.js';
-import { playStartupChime, getVolume, setVolume } from '../sounds.js';
-import { ICONS } from '../icons.js';
+} from '../desktop.js?v=20261128d';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128d';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128d';
+import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128d';
+import { ICONS } from '../icons.js?v=20261128d';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },
