@@ -1,13 +1,13 @@
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128g';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128g';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128g';
-import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128g';
-import { ICONS } from '../icons.js?v=20261128g';
-import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128g';
-import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128g';
+} from '../desktop.js?v=20261128h';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128h';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128h';
+import { playStartupChime, playNotifySound, playErrorSound, playShutdownSound, playWindowOpen, getVolume, setVolume } from '../sounds.js?v=20261128h';
+import { ICONS } from '../icons.js?v=20261128h';
+import { getSysInfo, onSysInfoChange } from '../sysinfo.js?v=20261128h';
+import { getAllApps, uninstallStoreApp } from '../appStore.js?v=20261128h';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },
@@ -127,7 +127,7 @@ export function renderSettings(body, win, opts = {}) {
           <div><strong>音效</strong><small>主音量：${getVolume()}% · 測試 Windows 11 系統啟動音效</small></div>
           <div style="display:flex;align-items:center;gap:10px;">
             <input type="range" id="set-vol-slider" min="0" max="100" value="${getVolume()}" style="width:110px;accent-color:var(--accent);" />
-            <button class="set-btn" id="set-test-snd" type="button">測試音效</button>
+            <button class="set-btn" id="set-test-snd" type="button">開機</button><button class="set-btn" id="set-test-ntf" type="button">通知</button><button class="set-btn" id="set-test-err" type="button">錯誤</button><button class="set-btn" id="set-test-off" type="button">關機</button>
           </div>
         </div>
         <div class="set-card">
@@ -156,6 +156,9 @@ export function renderSettings(body, win, opts = {}) {
         if (qsVol) qsVol.value = e.target.value;
       };
       content.querySelector('#set-test-snd').onclick = () => playStartupChime();
+      content.querySelector('#set-test-ntf').onclick = () => playNotifySound();
+      content.querySelector('#set-test-err').onclick = () => playErrorSound();
+      content.querySelector('#set-test-off').onclick = () => playShutdownSound();
       content.querySelector('#set-notif-tg').onchange = (e) => savePrefs({ notifyEnabled: e.target.checked });
       content.querySelector('#set-empty-bin').onclick = () => { emptyRecycleBin(); showToast('儲存空間', '已清理資源回收筒。', 'assets/icons/settings.png'); render(); };
       content.querySelector('#set-oobe-btn').onclick = () => {

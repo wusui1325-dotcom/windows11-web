@@ -1,3 +1,4 @@
+import { playWindowOpen, playWindowClose, playMinimizeSound, playRestoreSound } from './sounds.js?v=20261128h';
 // Windows 11 Fluent Window Manager (Mouse + Touch Pointer Events, 8-Way Resize, Aero Snap, Snap Layouts)
 const windows = new Map();
 let zCounter = 200;
@@ -117,6 +118,7 @@ export function openWindow({ appId, title, icon, width = 880, height = 580, minW
   setupWindowInteractions(winObj);
   if (render) render(winObj.body, winObj);
   focusWindow(id);
+  playWindowOpen();
   return winObj;
 }
 
@@ -140,6 +142,7 @@ export function restoreAndFocus(id) {
     win.el.offsetHeight;
     win.el.classList.add('animating');
     win.el.classList.remove('minimized');
+    playRestoreSound();
     win._minTimer = setTimeout(() => win.el.classList.remove('animating'), 250);
   }
   focusWindow(id);
@@ -151,6 +154,7 @@ export function minimizeWindow(id) {
   clearTimeout(win._minTimer);
   win.minimized = true;
   win.el.classList.add('animating', 'minimized');
+  playMinimizeSound();
   win.el.classList.remove('focused');
   if (focusedWinId === id) focusedWinId = null;
   win._minTimer = setTimeout(() => {
@@ -236,6 +240,7 @@ export function closeWindow(id) {
   if (!win) return;
   try { if (typeof win.onClose === 'function') win.onClose(); } catch {}
   win.el.classList.add('closing');
+  playWindowClose();
   windows.delete(id);
   if (focusedWinId === id) {
     const rest = getWindows().filter(w => !w.minimized);

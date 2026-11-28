@@ -1,9 +1,9 @@
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128g';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128g';
-import { setVolume } from './sounds.js?v=20261128g';
-import { ICONS } from './icons.js?v=20261128g';
-import { onSysInfoChange } from './sysinfo.js?v=20261128g';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261128g';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128h';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128h';
+import { setVolume, playClickSound } from './sounds.js?v=20261128h';
+import { ICONS } from './icons.js?v=20261128h';
+import { onSysInfoChange } from './sysinfo.js?v=20261128h';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261128h';
 
 let calDate = new Date();
 let focusMins = 30;
@@ -24,6 +24,7 @@ function toggleFlyout(id) {
   const wasOpen = el.classList.contains('open');
   closeAllFlyouts();
   if (!wasOpen) el.classList.add('open');
+  playClickSound();
 }
 
 export function initTaskbar(openApp) {
@@ -206,7 +207,8 @@ export function initTaskbar(openApp) {
       tile.className = 'start-app-tile';
       tile.type = 'button';
       tile.innerHTML = `<img src="${app.icon}" alt="" /><span>${app.title}</span>`;
-      tile.onclick = () => { closeAllFlyouts(); openApp(app.id); };
+      tile.onclick = () => {
+      playClickSound(); closeAllFlyouts(); openApp(app.id); };
       pinnedGrid.appendChild(tile);
 
       const row = document.createElement('button');
@@ -292,6 +294,7 @@ export function initTaskbar(openApp) {
 
   document.querySelectorAll('.qs-tile').forEach(tile => {
     tile.onclick = () => {
+      playClickSound();
       const key = tile.dataset.qs;
       if (key === 'darkmode') { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); return; }
       tile.classList.toggle('active');

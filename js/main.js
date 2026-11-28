@@ -1,17 +1,17 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128g';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128g';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128g';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128g';
-import { initSysInfo } from './sysinfo.js?v=20261128g';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128g';
-import { renderChrome } from './apps/chrome.js?v=20261128g';
-import { renderExplorer } from './apps/explorer.js?v=20261128g';
-import { renderSettings } from './apps/settings.js?v=20261128g';
-import { renderNotepad } from './apps/notepad.js?v=20261128g';
-import { renderCalculator } from './apps/calculator.js?v=20261128g';
-import { renderTerminal } from './apps/terminal.js?v=20261128g';
-import { renderStore } from './apps/store.js?v=20261128g';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128g';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128h';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128h';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128h';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128h';
+import { initSysInfo } from './sysinfo.js?v=20261128h';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128h';
+import { renderChrome } from './apps/chrome.js?v=20261128h';
+import { renderExplorer } from './apps/explorer.js?v=20261128h';
+import { renderSettings } from './apps/settings.js?v=20261128h';
+import { renderNotepad } from './apps/notepad.js?v=20261128h';
+import { renderCalculator } from './apps/calculator.js?v=20261128h';
+import { renderTerminal } from './apps/terminal.js?v=20261128h';
+import { renderStore } from './apps/store.js?v=20261128h';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128h';
 
 const BUILTIN_APPS = {
   chrome: {

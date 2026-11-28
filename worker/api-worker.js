@@ -1,5 +1,5 @@
 // Cloudflare Worker routed at windows.wusper.com/api/*
-// Provides: /api/proxy (with image hotlink/CORP fix), /api/reader, /api/fetch, /api/ping, /api/dns, /api/net
+// Full Chrome Proxy (HTML + CSS url() + <picture><source srcset> + <img> + Reader Mode + Net/DNS/Ping/Fetch)
 
 const ALLOWED_ORIGINS = [
   'https://windows.wusper.com',
@@ -42,6 +42,37 @@ function normalizeUrl(raw) {
   }
 }
 
+function makeProxyUrl(origin, rawUrl, baseUrl) {
+  if (!rawUrl) return rawUrl;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:') || trimmed.startsWith('#') || trimmed.includes('/api/proxy')) {
+    return trimmed;
+  }
+  try {
+    const abs = new URL(trimmed, baseUrl).href;
+    return `${origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(baseUrl)}`;
+  } catch {
+    return trimmed;
+  }
+}
+
+function rewriteSrcset(origin, srcsetVal, baseUrl) {
+  return srcsetVal.split(',').map(part => {
+    const segs = part.trim().split(/\s+/);
+    if (!segs[0]) return part;
+    segs[0] = makeProxyUrl(origin, segs[0], baseUrl);
+    return segs.join(' ');
+  }).join(', ');
+}
+
+function rewriteCssUrls(origin, cssText, cssBaseUrl) {
+  return cssText.replace(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi, (m, q, raw) => {
+    const s = raw.trim();
+    if (!s || s.startsWith('data:') || s.startsWith('#') || s.includes('/api/proxy')) return m;
+    return `url("${makeProxyUrl(origin, s, cssBaseUrl)}")`;
+  });
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -51,7 +82,7 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
-    // 1. /api/net — Real visitor IP, Geo, Cloudflare Colo, ISP info
+    // 1. /api/net
     if (url.pathname === '/api/net') {
       const cf = request.cf || {};
       return new Response(JSON.stringify({
@@ -111,10 +142,7 @@ export default {
       if (!target) return new Response(JSON.stringify({ error: 'Invalid URL' }), { status: 400, headers: { 'Content-Type': 'application/json', ...cors } });
       const t0 = Date.now();
       try {
-        const r = await fetch(target.toString(), {
-          method, redirect: 'follow',
-          headers: { 'User-Agent': 'curl/8.7.1 (Windows 11 Web Edition)' }
-        });
+        const r = await fetch(target.toString(), { method, redirect: 'follow', headers: { 'User-Agent': 'curl/8.7.1 (Windows 11 Web Edition)' } });
         const headers = {};
         for (const [k, v] of r.headers.entries()) headers[k] = v;
         const text = method === 'HEAD' ? '' : (await r.text()).slice(0, 8000);
@@ -126,7 +154,7 @@ export default {
       }
     }
 
-    // 5. /api/reader — Clean Reader Mode (strips scripts/popups, proxies all images cleanly)
+    // 5. /api/reader
     if (url.pathname === '/api/reader') {
       const target = normalizeUrl(url.searchParams.get('url'));
       if (!target) return new Response('Invalid URL', { status: 400 });
@@ -140,23 +168,15 @@ export default {
         });
         const finalUrl = up.url || target.toString();
         let html = await up.text();
-        const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-        const title = titleMatch ? titleMatch[1].trim() : target.hostname;
-        // Strip scripts, styles, nav, footer, iframes for clean reading
+        const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() || target.hostname;
         let body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || html;
         body = body
           .replace(/<script[\s\S]*?<\/script>/gi, '')
           .replace(/<style[\s\S]*?<\/style>/gi, '')
           .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
           .replace(/<iframe[\s\S]*?<\/iframe>/gi, '');
-        // Rewrite image URLs to proxy with proper referer so every image loads!
-        body = body.replace(/(<img[^>]+)(?:data-src|src)=["']([^"']+)["']/gi, (m, pre, src) => {
-          if (src.startsWith('data:')) return m;
-          try {
-            const abs = new URL(src, finalUrl).href;
-            return `${pre}src="${url.origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}"`;
-          } catch { return m; }
-        });
+        body = body.replace(/(<img[^>]+)(?:data-src|src)=["']([^"']+)["']/gi, (m, pre, src) => `${pre}src="${makeProxyUrl(url.origin, src, finalUrl)}"`);
+        body = body.replace(/(<source[^>]+)srcset=["']([^"']+)["']/gi, (m, pre, ss) => `${pre}srcset="${rewriteSrcset(url.origin, ss, finalUrl)}"`);
 
         const readerHtml = `<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
           <base href="${finalUrl.replace(/"/g, '&quot;')}">
@@ -191,50 +211,61 @@ export default {
       }
     }
 
-    // 6. /api/proxy — Full Chrome Web Proxy with Image Hotlink & CORP Fix
+    // 6. /api/proxy — Full HTML + CSS + <picture><source srcset> + <img> Proxy
     if (url.pathname === '/api/proxy') {
       const target = normalizeUrl(url.searchParams.get('url'));
       if (!target) return new Response('Invalid URL', { status: 400 });
       const customRef = url.searchParams.get('ref');
 
       try {
-        const reqHeaders = {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          'Accept': request.headers.get('Accept') || '*/*',
-          'Accept-Language': 'zh-TW,zh-HK;q=0.9,zh;q=0.8,en;q=0.7',
-          'Referer': customRef || (target.origin + '/')
-        };
+        const upstream = await fetch(target.toString(), {
+          method: 'GET',
+          redirect: 'follow',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            'Accept': request.headers.get('Accept') || '*/*',
+            'Accept-Language': 'zh-TW,zh-HK;q=0.9,zh;q=0.8,en;q=0.7',
+            'Referer': customRef || (target.origin + '/')
+          }
+        });
 
-        const upstream = await fetch(target.toString(), { method: 'GET', redirect: 'follow', headers: reqHeaders });
         const finalUrl = upstream.url || target.toString();
-        const ct = upstream.headers.get('content-type') || 'application/octet-stream';
+        const ct = (upstream.headers.get('content-type') || 'application/octet-stream').toLowerCase();
         const outHeaders = new Headers();
-        outHeaders.set('Content-Type', ct);
-        outHeaders.set('Cache-Control', ct.startsWith('image/') ? 'public, max-age=3600' : 'no-store');
+        outHeaders.set('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream');
+        outHeaders.set('Cache-Control', ct.startsWith('image/') || ct.includes('font') ? 'public, max-age=3600' : 'no-store');
         outHeaders.set('Access-Control-Allow-Origin', '*');
 
-        if (ct.toLowerCase().includes('text/html')) {
+        // Rewrite CSS url(...) so background-image hero banners (like Apple.com) load cleanly!
+        if (ct.includes('text/css')) {
+          const css = await upstream.text();
+          return new Response(rewriteCssUrls(url.origin, css, finalUrl), { status: upstream.status, headers: outHeaders });
+        }
+
+        if (ct.includes('text/html')) {
           let html = await upstream.text();
-          // Strip meta CSP & existing referrer meta
           html = html.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy["']?[^>]*>/gi, '');
           html = html.replace(/<meta[^>]+name=["']?referrer["']?[^>]*>/gi, '');
 
-          // Rewrite <img src="..."> and data-src / srcset to proxy with target referer so images NEVER break!
-          const toProxyImg = (rawSrc) => {
-            if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('blob:') || rawSrc.startsWith('/api/proxy')) return rawSrc;
-            try {
-              const abs = new URL(rawSrc, finalUrl).href;
-              return `${url.origin}/api/proxy?url=${encodeURIComponent(abs)}&ref=${encodeURIComponent(finalUrl)}`;
-            } catch { return rawSrc; }
-          };
-
+          // Rewrite <img src/data-src/data-original>
           html = html.replace(/(<img\b[^>]*?\s)(src|data-src|data-original)=["']([^"']+)["']/gi, (m, pre, attr, val) => {
             if (attr.toLowerCase() !== 'src' && /\ssrc=/.test(pre)) return m;
-            return `${pre}src="${toProxyImg(val)}"`;
+            return `${pre}src="${makeProxyUrl(url.origin, val, finalUrl)}"`;
           });
-
-          // Remove srcset on img so browser doesn't bypass proxied src with unproxied srcset
-          html = html.replace(/(<img\b[^>]*?)\s+srcset=["'][^"']*["']/gi, '$1');
+          // Rewrite srcset on <img> and <source> (fixes <picture> responsive hero images!)
+          html = html.replace(/(<(?:img|source)\b[^>]*?\s)srcset=["']([^"']+)["']/gi, (m, pre, ss) => {
+            return `${pre}srcset="${rewriteSrcset(url.origin, ss, finalUrl)}"`;
+          });
+          // Rewrite <link rel="stylesheet" href="..."> so CSS background-image url() also gets proxied!
+          html = html.replace(/(<link\b[^>]*?rel=["'][^"']*stylesheet[^"']*["'][^>]*?\s)href=["']([^"']+)["']/gi, (m, pre, href) => {
+            return `${pre}href="${makeProxyUrl(url.origin, href, finalUrl)}"`;
+          });
+          html = html.replace(/(<link\b[^>]*?\s)href=["']([^"']+)["']([^>]*?rel=["'][^"']*stylesheet[^"']*["'])/gi, (m, pre, href, post) => {
+            return `${pre}href="${makeProxyUrl(url.origin, href, finalUrl)}"${post}`;
+          });
+          // Rewrite inline <style> and style="background-image: url(...)"
+          html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, css, b) => a + rewriteCssUrls(url.origin, css, finalUrl) + b);
+          html = html.replace(/style=(["'])([^"']*url\([^)]+\)[^"']*)\1/gi, (m, q, st) => `style=${q}${rewriteCssUrls(url.origin, st, finalUrl)}${q}`);
 
           const safeFinal = finalUrl.replace(/"/g, '&quot;');
           const inject = `
@@ -243,9 +274,10 @@ export default {
 <script>
 (function(){
   var CUR = ${JSON.stringify(finalUrl)};
+  var ORIGIN = ${JSON.stringify(url.origin)};
   function proxyUrl(u){
     if(!u || u.startsWith('data:') || u.startsWith('blob:') || u.indexOf('/api/proxy') !== -1) return u;
-    try { return '${url.origin}/api/proxy?url=' + encodeURIComponent(new URL(u, CUR).href) + '&ref=' + encodeURIComponent(CUR); } catch(e){ return u; }
+    try { return ORIGIN + '/api/proxy?url=' + encodeURIComponent(new URL(u, CUR).href) + '&ref=' + encodeURIComponent(CUR); } catch(e){ return u; }
   }
   function fixImg(img){
     if(!img || img.dataset._pf) return;

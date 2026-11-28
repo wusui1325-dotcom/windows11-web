@@ -5,6 +5,134 @@ const builtinApps = new Map();
 const installedApps = new Map();
 const changeListeners = new Set();
 
+function renderBuiltinVSCode(body) {
+  body.innerHTML = `
+    <div style="display:flex;flex-direction:column;height:100%;background:#1e1e1e;color:#d4d4d4;font-family:var(--font-mono);">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#252526;border-bottom:1px solid #333;font-size:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <strong style="color:#60cdff;">index.html</strong>
+          <span style="opacity:0.6;">VS Code Web Studio (Built-in)</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="vsc-run" style="padding:4px 12px;border:none;border-radius:4px;background:#0078d4;color:#fff;cursor:pointer;font-size:12px;" type="button">執行預覽</button>
+        </div>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;">
+        <textarea id="vsc-code" spellcheck="false" style="width:100%;height:100%;background:#1e1e1e;color:#d4d4d4;border:none;border-right:1px solid #333;padding:14px;font-family:var(--font-mono);font-size:13px;line-height:1.55;resize:none;outline:none;"><!doctype html>
+<html>
+<head>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; display: grid; place-items: center; height: 100vh; margin: 0; background: linear-gradient(135deg, #0078d4, #6b69d6); color: #fff; }
+    .card { background: rgba(255,255,255,0.16); backdrop-filter: blur(12px); padding: 28px 36px; border-radius: 14px; text-align: center; }
+    button { padding: 8px 18px; border-radius: 6px; border: none; background: #fff; color: #0067c0; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Hello from VS Code!</h2>
+    <p id="cnt">點擊次數：0</p>
+    <button onclick="document.getElementById('cnt').textContent='點擊次數：'+(++window.c)">點我測試</button>
+  </div>
+  <script>window.c = 0;</script>
+</body>
+</html></textarea>
+        <iframe id="vsc-preview" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-scripts"></iframe>
+      </div>
+    </div>
+  `;
+  const ta = body.querySelector('#vsc-code');
+  const pv = body.querySelector('#vsc-preview');
+  const run = () => { pv.srcdoc = ta.value; };
+  body.querySelector('#vsc-run').onclick = run;
+  run();
+}
+
+function renderBuiltin2048(body) {
+  let board = Array.from({ length: 4 }, () => Array(4).fill(0));
+  let score = 0;
+
+  body.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;background:#faf8ef;color:#776e65;gap:14px;padding:16px;user-select:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;width:320px;">
+        <strong style="font-size:32px;color:#776e65;">2048</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div style="background:#bbada0;color:#fff;padding:6px 14px;border-radius:6px;text-align:center;">
+            <div style="font-size:10px;">SCORE</div><strong id="g2048-score" style="font-size:16px;">0</strong>
+          </div>
+          <button id="g2048-reset" style="padding:10px 12px;border:none;border-radius:6px;background:#8f7a66;color:#fff;font-weight:600;cursor:pointer;" type="button">重來</button>
+        </div>
+      </div>
+      <div id="g2048-grid" style="display:grid;grid-template-columns:repeat(4,72px);grid-template-rows:repeat(4,72px);gap:8px;background:#bbada0;padding:8px;border-radius:8px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="set-btn" data-d="left" type="button">←</button>
+        <button class="set-btn" data-d="up" type="button">↑</button>
+        <button class="set-btn" data-d="down" type="button">↓</button>
+        <button class="set-btn" data-d="right" type="button">→</button>
+      </div>
+    </div>
+  `;
+
+  const gridEl = body.querySelector('#g2048-grid');
+  const scoreEl = body.querySelector('#g2048-score');
+  const COLORS = { 0:'#cdc1b4', 2:'#eee4da', 4:'#ede0c8', 8:'#f2b179', 16:'#f59563', 32:'#f67c5f', 64:'#f65e3b', 128:'#edcf72', 256:'#edcc61', 512:'#edc850', 1024:'#edc53f', 2048:'#edc22e' };
+
+  function spawn() {
+    const empty = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!board[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    board[r][c] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function draw() {
+    scoreEl.textContent = String(score);
+    gridEl.innerHTML = '';
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const v = board[r][c];
+      const cell = document.createElement('div');
+      cell.style.cssText = `display:flex;align-items:center;justify-content:center;border-radius:5px;font-weight:700;font-size:${v >= 1024 ? 20 : 26}px;background:${COLORS[v] || '#3c3a32'};color:${v <= 4 ? '#776e65' : '#f9f6f2'};`;
+      cell.textContent = v || '';
+      gridEl.appendChild(cell);
+    }
+  }
+
+  function slide(row) {
+    let arr = row.filter(Boolean);
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); }
+    }
+    while (arr.length < 4) arr.push(0);
+    return arr;
+  }
+
+  function move(dir) {
+    const before = JSON.stringify(board);
+    if (dir === 'left') board = board.map(slide);
+    else if (dir === 'right') board = board.map(r => slide([...r].reverse()).reverse());
+    else if (dir === 'up') {
+      for (let c = 0; c < 4; c++) {
+        const col = slide([board[0][c], board[1][c], board[2][c], board[3][c]]);
+        for (let r = 0; r < 4; r++) board[r][c] = col[r];
+      }
+    } else if (dir === 'down') {
+      for (let c = 0; c < 4; c++) {
+        const col = slide([board[3][c], board[2][c], board[1][c], board[0][c]]).reverse();
+        for (let r = 0; r < 4; r++) board[r][c] = col[r];
+      }
+    }
+    if (JSON.stringify(board) !== before) { spawn(); draw(); }
+  }
+
+  const onKey = (e) => {
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
+  };
+  window.addEventListener('keydown', onKey);
+  body.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => move(b.dataset.d); });
+  body.querySelector('#g2048-reset').onclick = () => { board = Array.from({ length: 4 }, () => Array(4).fill(0)); score = 0; spawn(); spawn(); draw(); };
+  spawn(); spawn(); draw();
+}
+
 export const STORE_CATALOG = [
   {
     id: 'webapp-vscode',
@@ -12,11 +140,21 @@ export const STORE_CATALOG = [
     category: '開發工具',
     publisher: 'Microsoft',
     icon: 'assets/icons/vscode.png',
-    desc: '在瀏覽器中直接編輯程式碼的 Visual Studio Code 網頁版。',
-    url: 'https://vscode.dev',
-    useProxy: false,
-    width: 1080,
-    height: 680
+    desc: '內建 HTML / CSS / JavaScript 即時預覽程式碼編輯器，免外部連線即可運作。',
+    nativeType: 'vscode',
+    width: 1020,
+    height: 640
+  },
+  {
+    id: 'webapp-2048',
+    title: '2048 經典遊戲',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '原生內建流暢版 2048，支援鍵盤方向鍵與觸控按鈕，永不拒絕連線。',
+    nativeType: '2048',
+    width: 440,
+    height: 540
   },
   {
     id: 'webapp-photopea',
@@ -41,18 +179,6 @@ export const STORE_CATALOG = [
     useProxy: false,
     width: 1020,
     height: 640
-  },
-  {
-    id: 'webapp-2048',
-    title: '2048 經典遊戲',
-    category: '遊戲',
-    publisher: 'Gabriele Cirulli',
-    icon: 'assets/icons/xbox.png',
-    desc: '滑動合併數字方塊，挑戰 2048 高分。',
-    url: 'https://play2048.co/',
-    useProxy: true,
-    width: 560,
-    height: 680
   },
   {
     id: 'webapp-wusper',
@@ -85,7 +211,11 @@ function loadInstalledFromStorage() {
     const raw = JSON.parse(localStorage.getItem(STORE_INSTALLED_KEY) || '[]');
     if (Array.isArray(raw)) {
       raw.forEach(pkg => {
-        if (pkg && pkg.id && pkg.url) { if (pkg.id === 'webapp-2048') pkg.useProxy = true; installedApps.set(pkg.id, buildWebAppEntry(pkg)); }
+        if (!pkg || !pkg.id) return;
+        // Auto-upgrade previously installed VS Code & 2048 to native built-ins!
+        if (pkg.id === 'webapp-vscode') pkg = { ...pkg, nativeType: 'vscode' };
+        if (pkg.id === 'webapp-2048') pkg = { ...pkg, nativeType: '2048' };
+        installedApps.set(pkg.id, buildWebAppEntry(pkg));
       });
     }
   } catch {}
@@ -93,7 +223,7 @@ function loadInstalledFromStorage() {
 
 function saveInstalledToStorage() {
   const list = Array.from(installedApps.values()).map(a => ({
-    id: a.id, title: a.title, icon: a.icon, url: a.url, useProxy: a.useProxy,
+    id: a.id, title: a.title, icon: a.icon, url: a.url, useProxy: a.useProxy, nativeType: a.nativeType,
     category: a.category, publisher: a.publisher, desc: a.desc, width: a.width, height: a.height
   }));
   localStorage.setItem(STORE_INSTALLED_KEY, JSON.stringify(list));
@@ -107,6 +237,8 @@ function buildWebAppEntry(pkg) {
     width: pkg.width || 980,
     height: pkg.height || 640,
     render: (body) => {
+      if (pkg.nativeType === 'vscode') return renderBuiltinVSCode(body);
+      if (pkg.nativeType === '2048') return renderBuiltin2048(body);
       const src = pkg.useProxy ? `/api/proxy?url=${encodeURIComponent(pkg.url)}` : pkg.url;
       body.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"></iframe>`;
     }

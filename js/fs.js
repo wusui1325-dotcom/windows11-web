@@ -1,3 +1,4 @@
+import { playRecycleSound } from './sounds.js?v=20261128h';
 // Virtual File System backed by localStorage
 const STORAGE_KEY = 'win11_wusper_vfs_v1';
 
@@ -124,6 +125,7 @@ export function deleteFile(folder, id) {
     removed.originFolder = folder;
     db.RecycleBin.push(removed);
   }
+  playRecycleSound();
   saveVFS();
   return true;
 }
@@ -143,6 +145,7 @@ export function restoreFromBin(id) {
 export function emptyRecycleBin() {
   const db = loadVFS();
   db.RecycleBin = [];
+  playRecycleSound();
   saveVFS();
 }
 

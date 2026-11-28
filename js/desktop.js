@@ -1,7 +1,7 @@
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128g';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128g';
-import { playStartupChime, playNotifySound } from './sounds.js?v=20261128g';
-import { ICONS } from './icons.js?v=20261128g';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128h';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128h';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261128h';
+import { ICONS } from './icons.js?v=20261128h';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -196,6 +196,7 @@ export function triggerPowerAction(action) {
     showLockScreen();
     return;
   }
+  playShutdownSound();
   power.classList.remove('hidden');
   text.textContent = action === 'restart' ? '正在重新啟動' : '正在關機';
   setTimeout(() => {
