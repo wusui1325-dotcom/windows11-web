@@ -1,19 +1,21 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128l';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128l';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128l';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128l';
-import { initSysInfo } from './sysinfo.js?v=20261128l';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128l';
-import { renderChrome } from './apps/chrome.js?v=20261128l';
-import { renderExplorer } from './apps/explorer.js?v=20261128l';
-import { renderSettings } from './apps/settings.js?v=20261128l';
-import { renderNotepad } from './apps/notepad.js?v=20261128l';
-import { renderCalculator } from './apps/calculator.js?v=20261128l';
-import { renderTerminal } from './apps/terminal.js?v=20261128l';
-import { renderStore } from './apps/store.js?v=20261128l';
-import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261128l';
-import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128l';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128l';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261128m';
+import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128m';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128m';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128m';
+import { initSysInfo } from './sysinfo.js?v=20261128m';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128m';
+import { renderChrome } from './apps/chrome.js?v=20261128m';
+import { renderExplorer } from './apps/explorer.js?v=20261128m';
+import { renderSettings } from './apps/settings.js?v=20261128m';
+import { renderNotepad } from './apps/notepad.js?v=20261128m';
+import { renderCalculator } from './apps/calculator.js?v=20261128m';
+import { renderTerminal } from './apps/terminal.js?v=20261128m';
+import { renderStore } from './apps/store.js?v=20261128m';
+import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261128m';
+import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261128m';
+import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261128m';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128m';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128m';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -171,6 +173,64 @@ const BUILTIN_APPS = {
     singleInstance: true,
     render: (body, win) => renderVoiceRecorder(body, win)
   },
+  word: {
+    id: 'word',
+    title: 'Word',
+    icon: 'assets/icons/word.png',
+    keywords: 'word doc office document 文件 排版',
+    width: 860,
+    height: 600,
+    render: (body) => renderWord(body)
+  },
+  excel: {
+    id: 'excel',
+    title: 'Excel',
+    icon: 'assets/icons/excel.png',
+    keywords: 'excel sheet spreadsheet csv 試算表 表格',
+    width: 900,
+    height: 580,
+    render: (body) => renderExcel(body)
+  },
+  todo: {
+    id: 'todo',
+    title: 'To Do',
+    icon: 'assets/icons/calendar.png',
+    keywords: 'todo task list 待辦 任務',
+    width: 660,
+    height: 520,
+    singleInstance: true,
+    render: (body) => renderToDo(body)
+  },
+  devtoys: {
+    id: 'devtoys',
+    title: 'DevToys',
+    icon: 'assets/icons/vscode.png',
+    keywords: 'json base64 uuid qr password 開發者 工具',
+    width: 820,
+    height: 540,
+    singleInstance: true,
+    render: (body) => renderDevToys(body)
+  },
+  regedit: {
+    id: 'regedit',
+    title: '登錄編輯程式',
+    icon: 'assets/icons/defender.png',
+    keywords: 'regedit registry 登錄檔',
+    width: 740,
+    height: 440,
+    singleInstance: true,
+    render: (body) => renderRegedit(body)
+  },
+  benchmark: {
+    id: 'benchmark',
+    title: '硬體跑分',
+    icon: 'assets/icons/taskmanager.png',
+    keywords: 'benchmark cpu gpu hardware 跑分 效能',
+    width: 620,
+    height: 420,
+    singleInstance: true,
+    render: (body) => renderBenchmark(body)
+  },
   run: {
     id: 'run',
     title: '執行',
@@ -201,7 +261,7 @@ const BUILTIN_APPS = {
         const v = inp.value.trim().toLowerCase();
         if (!v) return;
         if (v === 'bsod') { triggerBSOD(); closeWindow(win.id); return; }
-        const aliases = { cmd: 'terminal', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
+        const aliases = { cmd: 'terminal', winword: 'word', regedit: 'regedit', bench: 'benchmark', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
         if (aliases[v]) openApp(aliases[v]);
         else if (getApp(v)) openApp(v);
         else if (/^https?:\/\/|\./.test(v)) openApp('chrome', { url: inp.value.trim() });

@@ -1,5 +1,6 @@
-import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261128l';
-import { renderMinesweeper } from './apps/extras.js?v=20261128l';
+import { renderTetris, renderBreakout, renderPiano, renderGomoku } from './apps/mega_games.js?v=20261128m';
+import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261128m';
+import { renderMinesweeper } from './apps/extras.js?v=20261128m';
 // Extensible Windows 11 App Registry & Microsoft Store Package Framework
 const STORE_INSTALLED_KEY = 'win11_wusper_store_apps_v1';
 
@@ -192,6 +193,50 @@ export const STORE_CATALOG = [
     height: 440
   },
   {
+    id: 'webapp-tetris',
+    title: '俄羅斯方塊',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '經典 7 種方塊旋轉消行，支援鍵盤與平板觸控按鈕。',
+    nativeType: 'tetris',
+    width: 340,
+    height: 590
+  },
+  {
+    id: 'webapp-breakout',
+    title: '打磚塊 Breakout',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '60fps 彈珠打磚塊，支援滑鼠與觸控滑動擋板。',
+    nativeType: 'breakout',
+    width: 420,
+    height: 460
+  },
+  {
+    id: 'webapp-gomoku',
+    title: '五子棋 AI 對戰',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '13×13 棋盤搭配進攻防守 AI 對手。',
+    nativeType: 'gomoku',
+    width: 440,
+    height: 480
+  },
+  {
+    id: 'webapp-piano',
+    title: 'Fluent 電鋼琴',
+    category: '音樂創作',
+    publisher: 'Wusper Studio',
+    icon: 'assets/icons/music.png',
+    desc: '可即時彈奏的雙八度電鋼琴合成器，支援滑鼠、觸控與鍵盤。',
+    nativeType: 'piano',
+    width: 580,
+    height: 330
+  },
+  {
     id: 'webapp-photopea',
     title: 'Photopea 影像編輯',
     category: '創作設計',
@@ -277,6 +322,10 @@ function buildWebAppEntry(pkg) {
       if (pkg.nativeType === 'minesweeper') return renderMinesweeper(body);
       if (pkg.nativeType === 'snake') return renderSnake(body, win);
       if (pkg.nativeType === 'ttt') return renderTicTacToe(body);
+      if (pkg.nativeType === 'tetris') return renderTetris(body, win);
+      if (pkg.nativeType === 'breakout') return renderBreakout(body, win);
+      if (pkg.nativeType === 'gomoku') return renderGomoku(body);
+      if (pkg.nativeType === 'piano') return renderPiano(body);
       const src = pkg.useProxy ? `/api/proxy?url=${encodeURIComponent(pkg.url)}` : pkg.url;
       body.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"></iframe>`;
     }
