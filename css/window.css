@@ -14,8 +14,6 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-mica);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   box-shadow: var(--shadow-win-inactive);
@@ -23,8 +21,8 @@
   pointer-events: auto;
   min-width: 320px;
   min-height: 220px;
-  transition: box-shadow 0.2s ease, border-radius 0.2s ease;
-  animation: win-open 0.22s var(--ease-win) both;
+  transition: box-shadow 0.18s ease, border-radius 0.18s ease;
+  animation: win-open 0.18s var(--ease-win);
 }
 
 .win-window.focused {
@@ -32,7 +30,7 @@
 }
 
 .win-window.animating {
-  transition: left 0.24s var(--ease-win), top 0.24s var(--ease-win), width 0.24s var(--ease-win), height 0.24s var(--ease-win), transform 0.24s var(--ease-win), opacity 0.2s ease, border-radius 0.2s ease;
+  transition: left 0.2s var(--ease-win), top 0.2s var(--ease-win), width 0.2s var(--ease-win), height 0.2s var(--ease-win), transform 0.2s var(--ease-win), opacity 0.16s ease, border-radius 0.18s ease;
 }
 
 .win-window.maximized {
@@ -42,33 +40,39 @@
 
 .win-window.minimized {
   opacity: 0;
-  transform: translateY(40px) scale(0.86);
+  transform: translateY(36px) scale(0.88);
   pointer-events: none;
+  visibility: hidden;
 }
 
 .win-window.closing {
-  animation: win-close 0.16s ease forwards;
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
 }
 
 @keyframes win-open {
-  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@keyframes win-close {
-  to { opacity: 0; transform: scale(0.94) translateY(6px); }
 }
 
 /* Titlebar */
 .win-titlebar {
-  height: 36px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-left: 12px;
   flex-shrink: 0;
-  cursor: default;
+  cursor: grab;
   background: transparent;
+  touch-action: none;
+  user-select: none;
+}
+
+.win-titlebar:active {
+  cursor: grabbing;
 }
 
 .win-title-left {
@@ -98,6 +102,7 @@
   align-items: stretch;
   height: 100%;
   position: relative;
+  z-index: 35;
 }
 
 .win-ctrl-btn {
@@ -111,6 +116,7 @@
   cursor: pointer;
   color: var(--text-primary);
   transition: background 0.12s ease, color 0.12s ease;
+  touch-action: manipulation;
 }
 
 .win-ctrl-btn:hover {
@@ -122,14 +128,13 @@
   color: #fff;
 }
 
-/* Windows 11 Snap Layouts Flyout on Maximize Hover */
+/* Windows 11 Snap Layouts Flyout on Maximize Hover (mouse only) */
 .snap-flyout {
   position: absolute;
-  top: 38px;
+  top: 40px;
   right: 8px;
-  background: var(--bg-acrylic-strong);
-  backdrop-filter: blur(36px);
-  border: 1px solid var(--border-flyout);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   box-shadow: var(--shadow-flyout);
   padding: 10px;
@@ -140,7 +145,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translateY(-4px);
-  transition: opacity 0.18s ease, transform 0.18s var(--ease-win);
+  transition: opacity 0.16s ease, transform 0.16s var(--ease-win);
 }
 
 .snap-flyout.visible {
@@ -158,7 +163,7 @@
 .snap-zone-btn {
   border: 1px solid var(--border-strong);
   border-radius: 3px;
-  background: var(--bg-card);
+  background: var(--bg-surface-2);
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
@@ -178,28 +183,27 @@
   background: var(--bg-surface);
 }
 
-/* Resize Handles (8 directions) */
+/* Resize Handles (8 directions, below win-controls z-index) */
 .resize-handle {
   position: absolute;
-  z-index: 20;
+  z-index: 15;
+  touch-action: none;
 }
-.rh-n { top: -3px; left: 6px; right: 6px; height: 6px; cursor: n-resize; }
-.rh-s { bottom: -3px; left: 6px; right: 6px; height: 6px; cursor: s-resize; }
-.rh-e { right: -3px; top: 6px; bottom: 6px; width: 6px; cursor: e-resize; }
-.rh-w { left: -3px; top: 6px; bottom: 6px; width: 6px; cursor: w-resize; }
-.rh-ne { top: -4px; right: -4px; width: 10px; height: 10px; cursor: ne-resize; }
+.rh-n { top: -3px; left: 8px; right: 146px; height: 6px; cursor: n-resize; }
+.rh-s { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: s-resize; }
+.rh-e { right: -3px; top: 40px; bottom: 8px; width: 6px; cursor: e-resize; }
+.rh-w { left: -3px; top: 8px; bottom: 8px; width: 6px; cursor: w-resize; }
 .rh-nw { top: -4px; left: -4px; width: 10px; height: 10px; cursor: nw-resize; }
-.rh-se { bottom: -4px; right: -4px; width: 10px; height: 10px; cursor: se-resize; }
-.rh-sw { bottom: -4px; left: -4px; width: 10px; height: 10px; cursor: sw-resize; }
+.rh-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: se-resize; }
+.rh-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: sw-resize; }
 
 /* Snap Preview Ghost */
 .snap-preview {
   position: fixed;
   background: rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(12px);
-  border: 2px solid rgba(255, 255, 255, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.65);
   border-radius: 8px;
   z-index: 90;
   pointer-events: none;
-  transition: all 0.16s var(--ease-win);
+  transition: all 0.15s var(--ease-win);
 }

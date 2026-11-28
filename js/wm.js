@@ -1,4 +1,4 @@
-// Windows 11 Fluent Window Manager (Drag, 8-Way Resize, Aero Snap, Snap Layouts, Z-Index)
+// Windows 11 Fluent Window Manager (Mouse + Touch Pointer Events, 8-Way Resize, Aero Snap, Snap Layouts)
 const windows = new Map();
 let zCounter = 200;
 let winSeq = 1;
@@ -13,7 +13,9 @@ export function onWindowsChange(fn) {
 }
 
 function emitChange() {
-  changeListeners.forEach(fn => fn(getWindows(), focusedWinId));
+  changeListeners.forEach(fn => {
+    try { fn(getWindows(), focusedWinId); } catch {}
+  });
 }
 
 export function getWindows() {
@@ -38,9 +40,9 @@ export function openWindow({ appId, title, icon, width = 880, height = 580, minW
   const vh = window.innerHeight - 48;
   const w = Math.min(width, vw - 24);
   const h = Math.min(height, vh - 24);
-  const offset = (windows.size % 6) * 26;
-  const x = Math.max(12, Math.round((vw - w) / 2 + offset - 40));
-  const y = Math.max(12, Math.round((vh - h) / 2 + offset - 30));
+  const offset = (windows.size % 6) * 24;
+  const x = Math.max(12, Math.round((vw - w) / 2 + offset - 30));
+  const y = Math.max(12, Math.round((vh - h) / 2 + offset - 24));
 
   const el = document.createElement('div');
   el.className = 'win-window';
@@ -70,17 +72,17 @@ export function openWindow({ appId, title, icon, width = 880, height = 580, minW
         </button>
         <div class="snap-flyout">
           <div class="snap-layout-card" style="grid-template-columns:1fr 1fr;">
-            <button class="snap-zone-btn" data-snap="left" title="貼齊左側"></button>
-            <button class="snap-zone-btn" data-snap="right" title="貼齊右側"></button>
+            <button class="snap-zone-btn" data-snap="left" title="貼齊左側" type="button"></button>
+            <button class="snap-zone-btn" data-snap="right" title="貼齊右側" type="button"></button>
           </div>
           <div class="snap-layout-card" style="grid-template-columns:2fr 1fr;">
-            <button class="snap-zone-btn" data-snap="left-wide" title="左 2/3"></button>
-            <button class="snap-zone-btn" data-snap="right-narrow" title="右 1/3"></button>
+            <button class="snap-zone-btn" data-snap="left-wide" title="左 2/3" type="button"></button>
+            <button class="snap-zone-btn" data-snap="right-narrow" title="右 1/3" type="button"></button>
           </div>
           <div class="snap-layout-card" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;">
-            <button class="snap-zone-btn" data-snap="left" style="grid-row:span 2;" title="左側"></button>
-            <button class="snap-zone-btn" data-snap="top-right" title="右上"></button>
-            <button class="snap-zone-btn" data-snap="bottom-right" title="右下"></button>
+            <button class="snap-zone-btn" data-snap="left" style="grid-row:span 2;" title="左側" type="button"></button>
+            <button class="snap-zone-btn" data-snap="top-right" title="右上" type="button"></button>
+            <button class="snap-zone-btn" data-snap="bottom-right" title="右下" type="button"></button>
           </div>
         </div>
       </div>
@@ -90,7 +92,6 @@ export function openWindow({ appId, title, icon, width = 880, height = 580, minW
     <div class="resize-handle rh-s" data-dir="s"></div>
     <div class="resize-handle rh-e" data-dir="e"></div>
     <div class="resize-handle rh-w" data-dir="w"></div>
-    <div class="resize-handle rh-ne" data-dir="ne"></div>
     <div class="resize-handle rh-nw" data-dir="nw"></div>
     <div class="resize-handle rh-se" data-dir="se"></div>
     <div class="resize-handle rh-sw" data-dir="sw"></div>
@@ -106,7 +107,8 @@ export function openWindow({ appId, title, icon, width = 880, height = 580, minW
     prevRect: { left: x, top: y, width: w, height: h },
     setTitle(newTitle) {
       this.title = newTitle;
-      el.querySelector('.win-title-text').textContent = newTitle;
+      const tEl = el.querySelector('.win-title-text');
+      if (tEl) tEl.textContent = newTitle;
       emitChange();
     }
   };
@@ -135,7 +137,7 @@ export function restoreAndFocus(id) {
     win.minimized = false;
     win.el.classList.add('animating');
     win.el.classList.remove('minimized');
-    setTimeout(() => win.el.classList.remove('animating'), 260);
+    setTimeout(() => win.el.classList.remove('animating'), 220);
   }
   focusWindow(id);
 }
@@ -147,7 +149,7 @@ export function minimizeWindow(id) {
   win.el.classList.add('animating', 'minimized');
   win.el.classList.remove('focused');
   if (focusedWinId === id) focusedWinId = null;
-  setTimeout(() => win.el.classList.remove('animating'), 260);
+  setTimeout(() => win.el.classList.remove('animating'), 220);
   emitChange();
 }
 
@@ -182,7 +184,7 @@ export function toggleMaximize(id) {
     win.el.classList.remove('maximized');
     win.maximized = false;
   }
-  setTimeout(() => win.el.classList.remove('animating'), 260);
+  setTimeout(() => win.el.classList.remove('animating'), 220);
   focusWindow(id);
 }
 
@@ -218,14 +220,14 @@ export function snapWindow(id, zone) {
     win.el.style.width = `${Math.round(r.w)}px`;
     win.el.style.height = `${Math.round(r.h)}px`;
   }
-  setTimeout(() => win.el.classList.remove('animating'), 260);
+  setTimeout(() => win.el.classList.remove('animating'), 220);
   focusWindow(id);
 }
 
 export function closeWindow(id) {
   const win = windows.get(id);
   if (!win) return;
-  if (win.onClose) win.onClose();
+  try { if (typeof win.onClose === 'function') win.onClose(); } catch {}
   win.el.classList.add('closing');
   windows.delete(id);
   if (focusedWinId === id) {
@@ -233,37 +235,66 @@ export function closeWindow(id) {
     focusedWinId = rest.length ? rest[rest.length - 1].id : null;
   }
   emitChange();
-  setTimeout(() => win.el.remove(), 160);
+  setTimeout(() => {
+    try { win.el.remove(); } catch {}
+  }, 150);
 }
 
 function setupWindowInteractions(win) {
   const { el } = win;
   const titlebar = el.querySelector('.win-titlebar');
+  const controls = el.querySelector('.win-controls');
   const minBtn = el.querySelector('.min-btn');
   const maxBtn = el.querySelector('.max-btn');
   const closeBtn = el.querySelector('.close-btn');
   const snapFlyout = el.querySelector('.snap-flyout');
 
-  el.addEventListener('mousedown', () => focusWindow(win.id));
+  el.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.win-controls')) focusWindow(win.id);
+  });
 
-  minBtn.onclick = (e) => { e.stopPropagation(); minimizeWindow(win.id); };
-  maxBtn.onclick = (e) => { e.stopPropagation(); snapFlyout.classList.remove('visible'); toggleMaximize(win.id); };
-  closeBtn.onclick = (e) => { e.stopPropagation(); closeWindow(win.id); };
+  // Stop pointerdown from bubbling into titlebar drag when tapping control buttons
+  controls.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-  // Snap Layouts Hover Flyout
+  minBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    minimizeWindow(win.id);
+  });
+  maxBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    snapFlyout.classList.remove('visible');
+    toggleMaximize(win.id);
+  });
+  closeBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeWindow(win.id);
+  });
+
+  // Snap Layouts Hover Flyout (mouse only, never blocks touch tap!)
   let snapTimer = null;
-  const showSnap = () => { clearTimeout(snapTimer); snapTimer = setTimeout(() => snapFlyout.classList.add('visible'), 260); };
-  const hideSnap = () => { clearTimeout(snapTimer); snapTimer = setTimeout(() => snapFlyout.classList.remove('visible'), 180); };
-  maxBtn.addEventListener('mouseenter', showSnap);
-  maxBtn.addEventListener('mouseleave', hideSnap);
-  snapFlyout.addEventListener('mouseenter', () => clearTimeout(snapTimer));
-  snapFlyout.addEventListener('mouseleave', hideSnap);
+  const showSnap = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => snapFlyout.classList.add('visible'), 280);
+  };
+  const hideSnap = () => {
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => snapFlyout.classList.remove('visible'), 180);
+  };
+  maxBtn.addEventListener('pointerenter', showSnap);
+  maxBtn.addEventListener('pointerleave', hideSnap);
+  snapFlyout.addEventListener('pointerenter', () => clearTimeout(snapTimer));
+  snapFlyout.addEventListener('pointerleave', hideSnap);
   snapFlyout.querySelectorAll('.snap-zone-btn').forEach(btn => {
-    btn.onclick = (e) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       snapFlyout.classList.remove('visible');
       snapWindow(win.id, btn.dataset.snap);
-    };
+    });
   });
 
   // Double-click titlebar to maximize
@@ -272,10 +303,13 @@ function setupWindowInteractions(win) {
     toggleMaximize(win.id);
   });
 
-  // Dragging + Aero Snap
-  titlebar.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || e.target.closest('.win-controls')) return;
+  // Unified Mouse + Touch Dragging + Aero Snap via Pointer Events
+  titlebar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (e.target.closest('.win-controls')) return;
+    e.preventDefault();
     focusWindow(win.id);
+
     const startX = e.clientX;
     const startY = e.clientY;
     let initLeft = el.offsetLeft;
@@ -283,6 +317,8 @@ function setupWindowInteractions(win) {
     let activeSnap = null;
     const iframes = document.querySelectorAll('iframe');
     iframes.forEach(f => f.style.pointerEvents = 'none');
+
+    try { titlebar.setPointerCapture(e.pointerId); } catch {}
 
     const onMove = (ev) => {
       if (win.maximized && (Math.abs(ev.clientX - startX) > 6 || Math.abs(ev.clientY - startY) > 6)) {
@@ -297,9 +333,8 @@ function setupWindowInteractions(win) {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
       el.style.left = `${initLeft + dx}px`;
-      el.style.top = `${Math.max(0, initTop + dy)}px`;
+      el.style.top = `${Math.max(0, Math.min(window.innerHeight - 86, initTop + dy))}px`;
 
-      // Aero Snap preview detection
       const sp = snapPreview();
       if (ev.clientX <= 14) {
         activeSnap = 'left';
@@ -319,25 +354,30 @@ function setupWindowInteractions(win) {
       }
     };
 
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
+    const onUp = (ev) => {
+      try { titlebar.releasePointerCapture(ev.pointerId); } catch {}
+      titlebar.removeEventListener('pointermove', onMove);
+      titlebar.removeEventListener('pointerup', onUp);
+      titlebar.removeEventListener('pointercancel', onUp);
       iframes.forEach(f => f.style.pointerEvents = '');
       snapPreview().classList.add('hidden');
       if (activeSnap === 'max') toggleMaximize(win.id);
       else if (activeSnap) snapWindow(win.id, activeSnap);
     };
 
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    titlebar.addEventListener('pointermove', onMove);
+    titlebar.addEventListener('pointerup', onUp);
+    titlebar.addEventListener('pointercancel', onUp);
   });
 
-  // 8-Direction Resizing
+  // Unified Mouse + Touch 7-Direction Resizing via Pointer Events
   el.querySelectorAll('.resize-handle').forEach(handle => {
-    handle.addEventListener('mousedown', (e) => {
+    handle.addEventListener('pointerdown', (e) => {
       if (win.maximized) return;
+      e.preventDefault();
       e.stopPropagation();
       focusWindow(win.id);
+
       const dir = handle.dataset.dir;
       const startX = e.clientX;
       const startY = e.clientY;
@@ -349,6 +389,8 @@ function setupWindowInteractions(win) {
       const minH = parseInt(el.style.minHeight) || 220;
       const iframes = document.querySelectorAll('iframe');
       iframes.forEach(f => f.style.pointerEvents = 'none');
+
+      try { handle.setPointerCapture(e.pointerId); } catch {}
 
       const onMove = (ev) => {
         const dx = ev.clientX - startX;
@@ -367,14 +409,17 @@ function setupWindowInteractions(win) {
         }
       };
 
-      const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+      const onUp = (ev) => {
+        try { handle.releasePointerCapture(ev.pointerId); } catch {}
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
         iframes.forEach(f => f.style.pointerEvents = '');
       };
 
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
     });
   });
 }
