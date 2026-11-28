@@ -1,7 +1,7 @@
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261128d';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128d';
-import { playStartupChime, playNotifySound } from './sounds.js?v=20261128d';
-import { ICONS } from './icons.js?v=20261128d';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261128e';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261128e';
+import { playStartupChime, playNotifySound } from './sounds.js?v=20261128e';
+import { ICONS } from './icons.js?v=20261128e';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';

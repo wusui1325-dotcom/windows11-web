@@ -1,11 +1,11 @@
 import {
   getTheme, setTheme, getWallpaper, setWallpaper, WALLPAPERS,
   getAccent, setAccent, ACCENT_COLORS, getPrefs, savePrefs, showToast
-} from '../desktop.js?v=20261128d';
-import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128d';
-import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128d';
-import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128d';
-import { ICONS } from '../icons.js?v=20261128d';
+} from '../desktop.js?v=20261128e';
+import { getUserProfile, saveUserProfile, resetOobe, runBootSequence } from '../oobe.js?v=20261128e';
+import { emptyRecycleBin, listFolder } from '../fs.js?v=20261128e';
+import { playStartupChime, getVolume, setVolume } from '../sounds.js?v=20261128e';
+import { ICONS } from '../icons.js?v=20261128e';
 
 const TABS = [
   { id: 'home', icon: ICONS.home, label: '首頁' },
@@ -194,12 +194,10 @@ export function renderSettings(body, win, opts = {}) {
           </div>
           <div id="net-details" style="font-size:12.5px;color:var(--text-secondary);line-height:1.8;">正在連線至 /api/net ...</div>
         </div>
-        <div class="set-card">
-          <div><strong>Chrome 預設啟用反阻擋代理模式</strong><small>自動協助繞過 X-Frame-Options 限制，也可在 Chrome 工具列隨時切換直連</small></div>
-          ${makeToggle(prefs.chromeProxyDefault, 'set-proxy-tg')}
+      ${makeToggle(prefs.chromeProxyDefault, 'set-proxy-tg')}
         </div>
       `;
-      content.querySelector('#set-proxy-tg').onchange = (e) => savePrefs({ chromeProxyDefault: e.target.checked });
+      
       const loadNet = async () => {
         const det = content.querySelector('#net-details');
         const sub = content.querySelector('#net-status-sub');

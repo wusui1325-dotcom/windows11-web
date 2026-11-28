@@ -1,7 +1,7 @@
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128d';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128d';
-import { setVolume } from './sounds.js?v=20261128d';
-import { ICONS } from './icons.js?v=20261128d';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows } from './wm.js?v=20261128e';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128e';
+import { setVolume } from './sounds.js?v=20261128e';
+import { ICONS } from './icons.js?v=20261128e';
 
 let calDate = new Date();
 let focusMins = 30;

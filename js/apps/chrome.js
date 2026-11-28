@@ -1,16 +1,4 @@
-import { ICONS } from '../icons.js?v=20261128d';
-import { getPrefs } from '../desktop.js?v=20261128d';
-
-// Sites that work directly in client-side iframe (zero CF 429/rate limits)
-const DIRECT_FRIENDLY_HOSTS = [
-  'wusper.com',
-  'wikipedia.org',
-  'openstreetmap.org',
-  'play2048.co',
-  'archive.org',
-  'bing.com',
-  'example.com'
-];
+import { ICONS } from '../icons.js?v=20261128e';
 
 function faviconUrl(url) {
   try {
@@ -18,15 +6,6 @@ function faviconUrl(url) {
     return `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(h)}`;
   } catch {
     return 'assets/icons/chrome.svg';
-  }
-}
-
-function shouldUseDirect(url) {
-  try {
-    const h = new URL(url).hostname.toLowerCase();
-    return DIRECT_FRIENDLY_HOSTS.some(d => h === d || h.endsWith('.' + d));
-  } catch {
-    return false;
   }
 }
 
@@ -59,10 +38,9 @@ export function renderChrome(body, win, initialUrl = '') {
         <button class="chrome-nav-btn" data-act="home" title="首頁" type="button">${ICONS.home}</button>
         <form class="chrome-omnibox">
           <span class="chrome-sec-ico" style="display:flex;align-items:center;opacity:0.7;">${ICONS.lock}</span>
-          <input type="text" placeholder="搜尋或輸入任何網址 (支援直連與代理瀏覽)" autocomplete="off" />
+          <input type="text" placeholder="搜尋或輸入網址" autocomplete="off" />
         </form>
-        <button class="set-btn" data-act="mode" title="切換用戶端直連或 Edge 代理模式" style="padding:4px 10px;font-size:11.5px;border-radius:14px;white-space:nowrap;" type="button">自動</button>
-        <button class="chrome-nav-btn" data-act="ext" title="在真實瀏覽器新分頁開啟" type="button">${ICONS.external}</button>
+        <button class="chrome-nav-btn" data-act="ext" title="在外部新分頁開啟" type="button">${ICONS.external}</button>
       </div>
       <div class="chrome-bookmarks"></div>
       <div class="chrome-viewport"></div>
@@ -73,7 +51,6 @@ export function renderChrome(body, win, initialUrl = '') {
   const newTabBtn = body.querySelector('.chrome-new-tab-btn');
   const omniboxForm = body.querySelector('.chrome-omnibox');
   const omniboxInput = omniboxForm.querySelector('input');
-  const modeBtn = body.querySelector('[data-act="mode"]');
   const bmBar = body.querySelector('.chrome-bookmarks');
   const viewport = body.querySelector('.chrome-viewport');
 
@@ -88,14 +65,7 @@ export function renderChrome(body, win, initialUrl = '') {
 
   function createTab(url = '') {
     const id = `tab_${tabSeq++}`;
-    const tab = {
-      id,
-      title: '新分頁',
-      url: '',
-      mode: 'auto', // 'auto' | 'direct' | 'proxy'
-      history: [''],
-      histIdx: 0
-    };
+    const tab = { id, title: '新分頁', url: '', history: [''], histIdx: 0 };
     tabs.push(tab);
     activeTabId = id;
     if (url) navigateActive(url);
@@ -128,13 +98,6 @@ export function renderChrome(body, win, initialUrl = '') {
     }
   }
 
-  function resolveMode(tab) {
-    if (tab.mode === 'direct') return 'direct';
-    if (tab.mode === 'proxy') return 'proxy';
-    if (!getPrefs().chromeProxyDefault) return 'direct';
-    return shouldUseDirect(tab.url) ? 'direct' : 'proxy';
-  }
-
   function navigateActive(raw, customTitle = '') {
     const tab = getActiveTab();
     if (!tab) return;
@@ -156,20 +119,17 @@ export function renderChrome(body, win, initialUrl = '') {
     renderAll();
   }
 
-  // Listen for navigation messages from proxied pages so clicking links works seamlessly!
   const onMsg = (ev) => {
     if (!ev.data || typeof ev.data !== 'object') return;
     const active = getActiveTab();
     if (!active) return;
     if (ev.data.type === 'win11-chrome-nav' && ev.data.url) {
       navigateActive(ev.data.url);
-    } else if (ev.data.type === 'win11-chrome-loaded') {
-      if (ev.data.title) {
-        active.title = ev.data.title;
-        win.setTitle(`${active.title} - Google Chrome`);
-        const activeTabTitleEl = tabsList.querySelector('.chrome-tab.active .chrome-tab-title');
-        if (activeTabTitleEl) activeTabTitleEl.textContent = active.title;
-      }
+    } else if (ev.data.type === 'win11-chrome-loaded' && ev.data.title) {
+      active.title = ev.data.title;
+      win.setTitle(`${active.title} - Google Chrome`);
+      const activeTabTitleEl = tabsList.querySelector('.chrome-tab.active .chrome-tab-title');
+      if (activeTabTitleEl) activeTabTitleEl.textContent = active.title;
     }
   };
   window.addEventListener('message', onMsg);
@@ -181,9 +141,6 @@ export function renderChrome(body, win, initialUrl = '') {
 
     win.setTitle(`${active.title} - Google Chrome`);
     omniboxInput.value = active.url;
-
-    const effMode = active.url ? resolveMode(active) : 'auto';
-    modeBtn.textContent = effMode === 'direct' ? '用戶端直連' : effMode === 'proxy' ? 'Edge 代理' : '智慧模式';
 
     tabsList.innerHTML = '';
     tabs.forEach(t => {
@@ -217,7 +174,7 @@ export function renderChrome(body, win, initialUrl = '') {
         </div>
         <form class="chrome-ntp-search">
           <span style="display:flex;opacity:0.65;">${ICONS.search}</span>
-          <input type="text" placeholder="在網路上搜尋或輸入任何網址" autocomplete="off" />
+          <input type="text" placeholder="在網路上搜尋或輸入網址" autocomplete="off" />
         </form>
         <div class="chrome-shortcuts">
           ${BOOKMARKS.map((s, i) => `
@@ -241,42 +198,16 @@ export function renderChrome(body, win, initialUrl = '') {
       });
       viewport.appendChild(ntp);
     } else {
-      const mode = resolveMode(active);
-      const iframeSrc = mode === 'direct'
-        ? active.url
-        : `/api/proxy?url=${encodeURIComponent(active.url)}`;
-
-      const bar = document.createElement('div');
-      bar.className = 'chrome-iframe-banner';
-      bar.innerHTML = `
-        <span>目前模式：<strong>${mode === 'direct' ? '用戶端直連 (免代理、不觸發風控)' : 'Edge 代理 (自動繞過 X-Frame-Options)'}</strong></span>
-        <div style="display:flex;gap:12px;align-items:center;">
-          <button id="chr-switch-mode" type="button" style="background:none;border:none;color:#1a73e8;font-weight:600;cursor:pointer;font-size:12px;">改用${mode === 'direct' ? 'Edge 代理' : '用戶端直連'}</button>
-          <a href="${active.url}" target="_blank" rel="noopener noreferrer">新分頁開啟 ↗</a>
-        </div>
-      `;
-      bar.querySelector('#chr-switch-mode').onclick = () => {
-        active.mode = mode === 'direct' ? 'proxy' : 'direct';
-        renderAll();
-      };
-
       const iframe = document.createElement('iframe');
       iframe.className = 'chrome-iframe';
-      iframe.src = iframeSrc;
+      iframe.src = `/api/proxy?url=${encodeURIComponent(active.url)}`;
       iframe.setAttribute('sandbox', 'allow-same-origin allow-scripts allow-forms allow-popups allow-modals');
-      viewport.appendChild(bar);
       viewport.appendChild(iframe);
     }
   }
 
   newTabBtn.onclick = () => createTab('');
   omniboxForm.onsubmit = (e) => { e.preventDefault(); navigateActive(omniboxInput.value); };
-  modeBtn.onclick = () => {
-    const t = getActiveTab();
-    if (!t || !t.url) return;
-    t.mode = resolveMode(t) === 'direct' ? 'proxy' : 'direct';
-    renderAll();
-  };
 
   body.querySelector('[data-act="back"]').onclick = () => {
     const t = getActiveTab();
