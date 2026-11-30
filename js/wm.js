@@ -1,4 +1,4 @@
-import { playWindowOpen, playWindowClose, playMinimizeSound, playRestoreSound } from './sounds.js?v=20261130b';
+import { playWindowOpen, playWindowClose, playMinimizeSound, playRestoreSound } from './sounds.js?v=20261130c';
 // Windows 11 Fluent Window Manager (Mouse + Touch Pointer Events, 8-Way Resize, Aero Snap, Snap Layouts)
 const windows = new Map();
 let zCounter = 200;

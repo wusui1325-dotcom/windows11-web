@@ -1,5 +1,5 @@
-import { createFile, updateFile } from '../fs.js?v=20261130b';
-import { showToast } from '../desktop.js?v=20261130b';
+import { createFile, updateFile } from '../fs.js?v=20261130c';
+import { showToast } from '../desktop.js?v=20261130c';
 
 export function renderNotepad(body, win, opts = {}) {
   let folder = opts.folder || 'Desktop';

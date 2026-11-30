@@ -1,8 +1,9 @@
-import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261130b';
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261130b';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261130b';
-import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261130b';
-import { ICONS } from './icons.js?v=20261130b';
+import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261130c';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261130c';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261130c';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261130c';
+import { ICONS } from './icons.js?v=20261130c';
+import { triggerWallpaperFlash } from './fx.js?v=20261130c';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';
@@ -105,7 +106,10 @@ export function getWallpaper() {
 export function setWallpaper(src) {
   localStorage.setItem(WP_KEY, src);
   const el = document.getElementById('wallpaper-layer');
-  if (el) el.style.backgroundImage = `url('${src}')`;
+  if (el) {
+    el.style.backgroundImage = `url('${src}')`;
+    triggerWallpaperFlash();
+  }
 }
 
 export function showToast(title, message, icon = 'assets/icons/start.png') {

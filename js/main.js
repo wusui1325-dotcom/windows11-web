@@ -1,23 +1,24 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261130b';
-import { openWindow, closeWindow, getFocusedWindowId, getWindows, restoreAndFocus } from './wm.js?v=20261130b';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261130b';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261130b';
-import { initSysInfo } from './sysinfo.js?v=20261130b';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261130b';
-import { renderChrome } from './apps/chrome.js?v=20261130b';
-import { renderExplorer } from './apps/explorer.js?v=20261130b';
-import { renderSettings } from './apps/settings.js?v=20261130b';
-import { renderNotepad } from './apps/notepad.js?v=20261130b';
-import { renderCalculator } from './apps/calculator.js?v=20261130b';
-import { renderTerminal } from './apps/terminal.js?v=20261130b';
-import { renderStore } from './apps/store.js?v=20261130b';
-import { renderEventViewer, renderDiskManager, renderAppearance, renderWinver, logSystemEvent } from './apps/sys_tools.js?v=20261130b';
-import { renderPowerPoint, renderMarkdownStudio, renderConverter } from './apps/mega_pro.js?v=20261130b';
-import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261130b';
-import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261130b';
-import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261130b';
-import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261130b';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261130b';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261130c';
+import { openWindow, closeWindow, getFocusedWindowId, getWindows, restoreAndFocus } from './wm.js?v=20261130c';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261130c';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261130c';
+import { initSysInfo } from './sysinfo.js?v=20261130c';
+import { initFxEngine, showOSD, showAltTabOverlay, hideAltTabOverlay } from './fx.js?v=20261130c';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261130c';
+import { renderChrome } from './apps/chrome.js?v=20261130c';
+import { renderExplorer } from './apps/explorer.js?v=20261130c';
+import { renderSettings } from './apps/settings.js?v=20261130c';
+import { renderNotepad } from './apps/notepad.js?v=20261130c';
+import { renderCalculator } from './apps/calculator.js?v=20261130c';
+import { renderTerminal } from './apps/terminal.js?v=20261130c';
+import { renderStore } from './apps/store.js?v=20261130c';
+import { renderEventViewer, renderDiskManager, renderAppearance, renderWinver, logSystemEvent } from './apps/sys_tools.js?v=20261130c';
+import { renderPowerPoint, renderMarkdownStudio, renderConverter } from './apps/mega_pro.js?v=20261130c';
+import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261130c';
+import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261130c';
+import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261130c';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261130c';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261130c';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -366,12 +367,13 @@ export function openApp(appId, opts = {}) {
 
 // Register built-in apps & expose public OS SDK for Store / future extensions
 registerBuiltinApps(BUILTIN_APPS);
-window.Win11OS = { triggerBSOD,  openApp, getApp, getAllApps, installStoreApp, uninstallStoreApp, showToast };
+window.Win11OS = { triggerBSOD, openApp, getApp, getAllApps, installStoreApp, uninstallStoreApp, showToast, showOSD };
 
 // Initialize OS Shell & Real Device Telemetry
 initDesktop(openApp);
 initTaskbar(openApp);
 initSysInfo();
+initFxEngine();
 
 
 // Clipboard History (Alt+V) & Quick Window Switcher (Alt+Tab)
@@ -399,15 +401,17 @@ function showClipboardPopup() {
 let altTabIdx = 0;
 function cycleWindow() {
   const wins = getWindows();
-  if (wins.length < 2) return;
+  if (wins.length === 0) return;
   altTabIdx = (altTabIdx + 1) % wins.length;
   restoreAndFocus(wins[altTabIdx].id);
+  showAltTabOverlay(wins, altTabIdx, (w) => restoreAndFocus(w.id));
 }
 
 // Global Keyboard Shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeAllFlyouts();
+    hideAltTabOverlay();
   } else if (e.altKey && e.key.toLowerCase() === 's') {
     e.preventDefault();
     document.getElementById('tb-start-btn')?.click();

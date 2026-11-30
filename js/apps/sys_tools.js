@@ -1,7 +1,8 @@
-import { listFolder } from '../fs.js?v=20261130b';
-import { getSysInfo } from '../sysinfo.js?v=20261130b';
-import { getUserProfile } from '../oobe.js?v=20261130b';
-import { showToast } from '../desktop.js?v=20261130b';
+import { listFolder } from '../fs.js?v=20261130c';
+import { getSysInfo } from '../sysinfo.js?v=20261130c';
+import { getUserProfile } from '../oobe.js?v=20261130c';
+import { showToast } from '../desktop.js?v=20261130c';
+import { getFxPrefs, saveFxPrefs, showOSD } from '../fx.js?v=20261130c';
 
 // ============================================================
 // GLOBAL OS EVENT LOG BUS
@@ -153,12 +154,51 @@ export function renderDiskManager(body) {
 }
 
 // ============================================================
-// 3. SYSTEM APPEARANCE & SHORTCUTS STUDIO
+// 3. SYSTEM APPEARANCE, MOTION & FX STUDIO
 // ============================================================
 export function renderAppearance(body) {
+  const fx = getFxPrefs();
   body.innerHTML = `
     <div style="padding:18px 22px;overflow-y:auto;height:100%;background:var(--bg-surface-2);display:flex;flex-direction:column;gap:12px;">
-      <h2 style="font-size:20px;">系統外觀調校與快捷鍵</h2>
+      <h2 style="font-size:20px;">外觀調校與系統動效中心</h2>
+
+      <div class="set-card" style="margin:0;">
+        <div><strong>系統動畫節奏</strong><small>即時切換 Fluent 視窗與選單的彈簧動效速度</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="set-btn ${fx.speed === 'fast' ? 'primary' : ''}" data-fx-speed="fast" type="button">極速 0.6x</button>
+          <button class="set-btn ${fx.speed === 'normal' ? 'primary' : ''}" data-fx-speed="normal" type="button">標準 Fluent</button>
+          <button class="set-btn ${fx.speed === 'smooth' ? 'primary' : ''}" data-fx-speed="smooth" type="button">絲滑 1.4x</button>
+          <button class="set-btn ${fx.speed === 'reduced' ? 'primary' : ''}" data-fx-speed="reduced" type="button">減少動態</button>
+        </div>
+      </div>
+
+      <div class="set-card" style="margin:0;">
+        <div><strong>動態桌面環境光</strong><small>在桌布上方疊加 GPU 友善的流光極光或互動微光粒子</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="set-btn ${fx.ambience === 'aurora' ? 'primary' : ''}" data-fx-amb="aurora" type="button">流光極光</button>
+          <button class="set-btn ${fx.ambience === 'particles' ? 'primary' : ''}" data-fx-amb="particles" type="button">微光粒子</button>
+          <button class="set-btn ${fx.ambience === 'off' ? 'primary' : ''}" data-fx-amb="off" type="button">關閉</button>
+        </div>
+      </div>
+
+      <div class="set-card" style="margin:0;">
+        <div><strong>互動視覺與觸覺反饋</strong><small>自訂滑鼠跟隨光暈、水波紋點擊、視差景深與浮動 OSD 提示</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="set-btn ${fx.reveal ? 'primary' : ''}" data-fx-toggle="reveal" type="button">滑鼠光暈</button>
+          <button class="set-btn ${fx.ripple ? 'primary' : ''}" data-fx-toggle="ripple" type="button">水波紋反饋</button>
+          <button class="set-btn ${fx.parallax ? 'primary' : ''}" data-fx-toggle="parallax" type="button">桌布微視差</button>
+          <button class="set-btn ${fx.osd ? 'primary' : ''}" data-fx-toggle="osd" type="button">浮動 OSD</button>
+        </div>
+      </div>
+
+      <div class="set-card" style="margin:0;">
+        <div><strong>動效即時預覽</strong><small>立即體驗浮動 OSD 指示器與通知進度條動畫</small></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="fx-test-osd" class="set-btn primary" type="button">測試 OSD</button>
+          <button id="fx-test-toast" class="set-btn" type="button">測試通知動效</button>
+        </div>
+      </div>
+
       <div class="set-card" style="margin:0;">
         <div><strong>介面字體縮放</strong><small>即時調整全系統文字大小（適合平板或高解析度螢幕）</small></div>
         <div style="display:flex;gap:6px;">
@@ -168,6 +208,7 @@ export function renderAppearance(body) {
           <button class="set-btn" data-fz="16px" type="button">125%</button>
         </div>
       </div>
+
       <div class="set-card" style="margin:0;">
         <div><strong>視窗圓角風格</strong><small>切換經典 Windows 11 (8px)、超圓潤 (16px) 或銳利方角 (2px)</small></div>
         <div style="display:flex;gap:6px;">
@@ -176,28 +217,60 @@ export function renderAppearance(body) {
           <button class="set-btn" data-rad="16px" type="button">圓潤 16px</button>
         </div>
       </div>
+
       <div class="set-card" style="flex-direction:column;align-items:stretch;gap:6px;margin:0;">
         <strong>系統快捷鍵一覽</strong>
         <small><code>Alt + S</code> — 開啟／關閉開始功能表</small>
         <small><code>Alt + R</code> — 開啟「執行 (Run)」對話方塊（支援 winver、regedit、bsod 等）</small>
         <small><code>Alt + V</code> — 開啟剪貼簿歷史浮窗</small>
-        <small><code>Alt + Tab</code> — 快速循環切換開啟的視窗</small>
+        <small><code>Alt + Tab</code> — 開啟視覺化毛玻璃視窗切換面板</small>
         <small><code>Alt + F4</code> — 關閉目前作用中的視窗</small>
         <small><code>右鍵點擊開始按鈕</code> — 開啟 Win+X 進階系統管理選單</small>
       </div>
     </div>
   `;
 
+  body.querySelectorAll('[data-fx-speed]').forEach(b => {
+    b.onclick = () => {
+      saveFxPrefs({ speed: b.dataset.fxSpeed });
+      body.querySelectorAll('[data-fx-speed]').forEach(x => x.classList.toggle('primary', x === b));
+      showOSD({ icon: 'spark', label: '動畫節奏', text: b.textContent });
+    };
+  });
+  body.querySelectorAll('[data-fx-amb]').forEach(b => {
+    b.onclick = () => {
+      saveFxPrefs({ ambience: b.dataset.fxAmb });
+      body.querySelectorAll('[data-fx-amb]').forEach(x => x.classList.toggle('primary', x === b));
+      showOSD({ icon: 'spark', label: '桌面環境光', text: b.textContent });
+    };
+  });
+  body.querySelectorAll('[data-fx-toggle]').forEach(b => {
+    b.onclick = () => {
+      const key = b.dataset.fxToggle;
+      const nextVal = !getFxPrefs()[key];
+      saveFxPrefs({ [key]: nextVal });
+      b.classList.toggle('primary', nextVal);
+      showOSD({ icon: 'spark', label: b.textContent, text: nextVal ? '已開啟' : '已關閉' });
+    };
+  });
+  body.querySelector('#fx-test-osd').onclick = () => {
+    showOSD({ icon: 'volume', label: 'Fluent OSD 預覽', value: Math.floor(35 + Math.random() * 65) });
+  };
+  body.querySelector('#fx-test-toast').onclick = () => {
+    showToast('Fluent 動效預覽', '支援彈性滑入、懸停暫停與底部倒數進度條。', 'assets/icons/start.png');
+  };
   body.querySelectorAll('[data-fz]').forEach(b => {
     b.onclick = () => {
       document.body.style.fontSize = b.dataset.fz;
       body.querySelectorAll('[data-fz]').forEach(x => x.classList.toggle('primary', x === b));
+      showOSD({ icon: 'spark', label: '介面縮放', text: b.textContent });
     };
   });
   body.querySelectorAll('[data-rad]').forEach(b => {
     b.onclick = () => {
       document.querySelectorAll('.win-window').forEach(w => { if (!w.classList.contains('maximized')) w.style.borderRadius = b.dataset.rad; });
       body.querySelectorAll('[data-rad]').forEach(x => x.classList.toggle('primary', x === b));
+      showOSD({ icon: 'spark', label: '視窗圓角', text: b.textContent });
     };
   });
 }

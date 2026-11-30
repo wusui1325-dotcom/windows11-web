@@ -1,0 +1,519 @@
+/* ============================================================
+   Windows 11 Fluent Motion, Visual Effects & Tactile Feedback
+   ============================================================ */
+
+:root {
+  --fx-scale: 1;
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --ease-fluent-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --wp-px: 0px;
+  --wp-py: 0px;
+}
+
+html[data-fx-speed="fast"] { --fx-scale: 0.6; }
+html[data-fx-speed="smooth"] { --fx-scale: 1.4; }
+html[data-fx-speed="reduced"] { --fx-scale: 0.01; }
+
+html[data-fx-speed="reduced"] *,
+html[data-fx-speed="reduced"] *::before,
+html[data-fx-speed="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* 1. Wallpaper Parallax & Crossfade Polish */
+html[data-fx-parallax="on"] .wallpaper-layer {
+  transform: translate3d(var(--wp-px), var(--wp-py), 0) scale(1.038);
+  transition: background-image 0.55s ease, transform 0.18s ease-out;
+  will-change: transform;
+}
+
+.fx-wp-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.22), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.fx-wp-flash.active { opacity: 1; }
+
+/* 2. Ambient Dynamic Wallpaper Layers (Aurora & Particles) */
+.fx-aurora-layer {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+html[data-fx-ambience="aurora"] .fx-aurora-layer {
+  opacity: 1;
+}
+
+.fx-aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(68px);
+  opacity: 0.32;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+[data-theme="dark"] .fx-aurora-orb {
+  opacity: 0.26;
+}
+
+.fx-aurora-orb.orb-1 {
+  width: 46vw;
+  height: 46vw;
+  max-width: 640px;
+  max-height: 640px;
+  top: -10%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(0, 120, 212, 0.7), rgba(96, 205, 255, 0.15) 65%, transparent 80%);
+  animation: fx-orb-drift-1 22s ease-in-out infinite alternate;
+}
+
+.fx-aurora-orb.orb-2 {
+  width: 42vw;
+  height: 42vw;
+  max-width: 580px;
+  max-height: 580px;
+  bottom: -14%;
+  right: -6%;
+  background: radial-gradient(circle, rgba(135, 100, 224, 0.62), rgba(0, 183, 195, 0.18) 65%, transparent 80%);
+  animation: fx-orb-drift-2 26s ease-in-out infinite alternate;
+}
+
+.fx-aurora-orb.orb-3 {
+  width: 32vw;
+  height: 32vw;
+  max-width: 440px;
+  max-height: 440px;
+  top: 32%;
+  left: 44%;
+  background: radial-gradient(circle, rgba(0, 178, 148, 0.44), rgba(0, 120, 212, 0.12) 65%, transparent 80%);
+  animation: fx-orb-drift-3 19s ease-in-out infinite alternate;
+}
+
+@keyframes fx-orb-drift-1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(8vw, 6vh, 0) scale(1.14); }
+}
+@keyframes fx-orb-drift-2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(-9vw, -7vh, 0) scale(0.94); }
+}
+@keyframes fx-orb-drift-3 {
+  0%   { transform: translate3d(-4vw, 3vh, 0) scale(0.92); }
+  100% { transform: translate3d(6vw, -5vh, 0) scale(1.12); }
+}
+
+#fx-particles-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+html[data-fx-ambience="particles"] #fx-particles-canvas {
+  opacity: 1;
+}
+
+/* 3. Fluent Reveal Light (Pointer-Tracking Sheen) */
+html[data-fx-reveal="on"] .qs-tile,
+html[data-fx-reveal="on"] .start-app-item,
+html[data-fx-reveal="on"] .set-card,
+html[data-fx-reveal="on"] .desktop-icon {
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-fx-reveal="on"] .qs-tile::before,
+html[data-fx-reveal="on"] .start-app-item::before,
+html[data-fx-reveal="on"] .set-card::before,
+html[data-fx-reveal="on"] .desktop-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    140px circle at var(--rx, 50%) var(--ry, 50%),
+    rgba(255, 255, 255, 0.24),
+    rgba(0, 120, 212, 0.08) 45%,
+    transparent 75%
+  );
+  transition: opacity 0.22s ease;
+  z-index: 0;
+}
+
+[data-theme="dark"] html[data-fx-reveal="on"] .qs-tile::before,
+html[data-theme="dark"][data-fx-reveal="on"] .qs-tile::before,
+html[data-theme="dark"][data-fx-reveal="on"] .start-app-item::before,
+html[data-theme="dark"][data-fx-reveal="on"] .set-card::before,
+html[data-theme="dark"][data-fx-reveal="on"] .desktop-icon::before {
+  background: radial-gradient(
+    150px circle at var(--rx, 50%) var(--ry, 50%),
+    rgba(255, 255, 255, 0.14),
+    rgba(96, 205, 255, 0.08) 45%,
+    transparent 75%
+  );
+}
+
+html[data-fx-reveal="on"] .qs-tile:hover::before,
+html[data-fx-reveal="on"] .start-app-item:hover::before,
+html[data-fx-reveal="on"] .set-card:hover::before,
+html[data-fx-reveal="on"] .desktop-icon:hover::before {
+  opacity: 1;
+}
+
+/* 4. Tactile Press Feedback, Spring Bounce & Ripple */
+.tb-btn, .tb-app-btn, .start-app-item, .qs-tile, .set-btn, .win-ctrl-btn {
+  transition: transform calc(0.14s * var(--fx-scale)) var(--ease-spring),
+              background-color 0.15s ease,
+              box-shadow 0.18s ease,
+              border-color 0.18s ease;
+}
+
+.tb-btn:active img,
+.tb-app-btn:active img,
+.start-app-item:active img {
+  transform: scale(0.82);
+}
+
+.qs-tile:active,
+.set-btn:active {
+  transform: scale(0.96);
+}
+
+.desktop-icon {
+  transition: transform calc(0.18s * var(--fx-scale)) var(--ease-spring),
+              background-color 0.16s ease,
+              border-color 0.16s ease;
+}
+
+.desktop-icon:hover {
+  transform: translateY(-1px);
+}
+
+.desktop-icon:active {
+  transform: scale(0.94);
+}
+
+@keyframes fx-tb-bounce {
+  0%   { transform: translateY(0) scale(1); }
+  28%  { transform: translateY(-6px) scale(1.08); }
+  58%  { transform: translateY(1px) scale(0.96); }
+  82%  { transform: translateY(-2px) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.fx-bouncing img,
+.fx-bouncing svg {
+  animation: fx-tb-bounce calc(0.46s * var(--fx-scale)) var(--ease-spring);
+}
+
+.fx-ripple-dot {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%) scale(0.3);
+  background: radial-gradient(circle, var(--accent-glow), rgba(255, 255, 255, 0.25) 60%, transparent 75%);
+  animation: fx-ripple-expand calc(0.48s * var(--fx-scale)) var(--ease-fluent-out) forwards;
+}
+
+@keyframes fx-ripple-expand {
+  0%   { opacity: 0.72; transform: translate(-50%, -50%) scale(0.3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(5.4); }
+}
+
+/* 5. Enhanced Window Chrome, Active Accent Rim & Snap Preview */
+.win-window {
+  animation: fx-win-open calc(0.24s * var(--fx-scale)) var(--ease-spring);
+}
+
+@keyframes fx-win-open {
+  0%   { opacity: 0; transform: scale(0.92) translateY(14px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.win-window::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, left 0.26s var(--ease-fluent-out), right 0.26s var(--ease-fluent-out);
+  z-index: 5;
+}
+
+.win-window.focused::after {
+  opacity: 0.85;
+  left: 8%;
+  right: 8%;
+}
+
+.win-window.maximized::after {
+  opacity: 0;
+}
+
+.snap-preview {
+  background: rgba(0, 120, 212, 0.16) !important;
+  border: 2px solid var(--accent) !important;
+  box-shadow: 0 0 28px var(--accent-glow), inset 0 0 20px rgba(255, 255, 255, 0.12) !important;
+  transition: all calc(0.18s * var(--fx-scale)) var(--ease-spring) !important;
+}
+
+/* 6. Toast Notification Spring & Countdown Progress Bar */
+.win-toast {
+  position: relative;
+  overflow: hidden;
+  animation: fx-toast-spring calc(0.38s * var(--fx-scale)) var(--ease-spring) both !important;
+}
+
+@keyframes fx-toast-spring {
+  0%   { opacity: 0; transform: translateX(48px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.win-toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), #60cdff);
+  transform-origin: left center;
+  animation: fx-toast-bar 4.2s linear forwards;
+}
+
+.win-toast:hover::after {
+  animation-play-state: paused;
+}
+
+@keyframes fx-toast-bar {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* 7. Staggered Start Menu & Flyout Entrance */
+.start-menu.open .start-app-item {
+  animation: fx-stagger-in calc(0.28s * var(--fx-scale)) var(--ease-fluent-out) backwards;
+}
+.start-menu.open .start-app-item:nth-child(n+1)  { animation-delay: 15ms; }
+.start-menu.open .start-app-item:nth-child(n+7)  { animation-delay: 40ms; }
+.start-menu.open .start-app-item:nth-child(n+13) { animation-delay: 65ms; }
+.start-menu.open .start-app-item:nth-child(n+19) { animation-delay: 90ms; }
+
+@keyframes fx-stagger-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 8. Windows 11 Floating Acrylic OSD Pill (Volume / Brightness / Toggles) */
+#win11-osd {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--taskbar-h) + 28px);
+  transform: translateX(-50%) translateY(18px) scale(0.92);
+  min-width: 210px;
+  max-width: 300px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--bg-acrylic-strong);
+  backdrop-filter: blur(36px) saturate(160%);
+  -webkit-backdrop-filter: blur(36px) saturate(160%);
+  border: 1px solid var(--border-flyout);
+  box-shadow: var(--shadow-flyout);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 9500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(0.2s * var(--fx-scale)) ease,
+              transform calc(0.26s * var(--fx-scale)) var(--ease-spring);
+}
+
+#win11-osd.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.osd-icon {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.osd-body {
+  flex: 1;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.osd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.osd-val {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.osd-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-active);
+  overflow: hidden;
+}
+
+.osd-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), #60cdff);
+  transition: width 0.12s ease-out;
+}
+
+/* 9. Visual Alt+Tab Fluent Window Switcher Overlay */
+#win11-alttab-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 9400;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(0.16s * var(--fx-scale)) ease;
+}
+
+#win11-alttab-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.alttab-tray {
+  max-width: min(86vw, 820px);
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--bg-acrylic-strong);
+  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  border: 1px solid var(--border-flyout);
+  box-shadow: var(--shadow-flyout);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  transform: scale(0.94);
+  transition: transform calc(0.22s * var(--fx-scale)) var(--ease-spring);
+}
+
+#win11-alttab-overlay.open .alttab-tray {
+  transform: scale(1);
+}
+
+.alttab-card {
+  width: 168px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.14s var(--ease-spring), border-color 0.14s ease, box-shadow 0.16s ease;
+}
+
+.alttab-card:hover {
+  transform: translateY(-2px);
+}
+
+.alttab-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light), 0 8px 22px rgba(0, 0, 0, 0.18);
+  transform: scale(1.03);
+}
+
+.alttab-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alttab-card-head img {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.alttab-card-preview {
+  height: 76px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--bg-surface-2), var(--bg-surface-3));
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.alttab-card-preview img {
+  width: 34px;
+  height: 34px;
+  opacity: 0.9;
+}
+
+.alttab-card-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-acrylic);
+  color: var(--text-secondary);
+}

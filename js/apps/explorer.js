@@ -1,6 +1,6 @@
-import { listFolder, createFile, updateFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261130b';
-import { ICONS } from '../icons.js?v=20261130b';
-import { getLang, onLangChange } from '../i18n.js?v=20261130b';
+import { listFolder, createFile, updateFile, deleteFile, restoreFromBin, emptyRecycleBin, onFSChange } from '../fs.js?v=20261130c';
+import { ICONS } from '../icons.js?v=20261130c';
+import { getLang, onLangChange } from '../i18n.js?v=20261130c';
 
 const FOLDER_NAMES = {
   'zh-TW': { Desktop: '桌面', Downloads: '下載', Documents: '文件', Pictures: '圖片', Music: '音樂', Videos: '影片', RecycleBin: '資源回收筒' },
