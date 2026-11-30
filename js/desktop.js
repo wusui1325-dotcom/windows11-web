@@ -1,8 +1,8 @@
-import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261130a';
-import { listFolder, createFile, onFSChange } from './fs.js?v=20261130a';
-import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261130a';
-import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261130a';
-import { ICONS } from './icons.js?v=20261130a';
+import { t, onLangChange, applyStaticTranslations } from './i18n.js?v=20261130b';
+import { listFolder, createFile, onFSChange } from './fs.js?v=20261130b';
+import { getUserProfile, resetOobe, runBootSequence } from './oobe.js?v=20261130b';
+import { playStartupChime, playNotifySound, playShutdownSound } from './sounds.js?v=20261130b';
+import { ICONS } from './icons.js?v=20261130b';
 
 const THEME_KEY = 'win11_wusper_theme_v1';
 const WP_KEY = 'win11_wusper_wp_v1';

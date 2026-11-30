@@ -1,22 +1,23 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261130a';
-import { openWindow, closeWindow, getFocusedWindowId, getWindows, restoreAndFocus } from './wm.js?v=20261130a';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261130a';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261130a';
-import { initSysInfo } from './sysinfo.js?v=20261130a';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261130a';
-import { renderChrome } from './apps/chrome.js?v=20261130a';
-import { renderExplorer } from './apps/explorer.js?v=20261130a';
-import { renderSettings } from './apps/settings.js?v=20261130a';
-import { renderNotepad } from './apps/notepad.js?v=20261130a';
-import { renderCalculator } from './apps/calculator.js?v=20261130a';
-import { renderTerminal } from './apps/terminal.js?v=20261130a';
-import { renderStore } from './apps/store.js?v=20261130a';
-import { renderPowerPoint, renderMarkdownStudio, renderConverter } from './apps/mega_pro.js?v=20261130a';
-import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261130a';
-import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261130a';
-import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261130a';
-import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261130a';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261130a';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261130b';
+import { openWindow, closeWindow, getFocusedWindowId, getWindows, restoreAndFocus } from './wm.js?v=20261130b';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261130b';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261130b';
+import { initSysInfo } from './sysinfo.js?v=20261130b';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261130b';
+import { renderChrome } from './apps/chrome.js?v=20261130b';
+import { renderExplorer } from './apps/explorer.js?v=20261130b';
+import { renderSettings } from './apps/settings.js?v=20261130b';
+import { renderNotepad } from './apps/notepad.js?v=20261130b';
+import { renderCalculator } from './apps/calculator.js?v=20261130b';
+import { renderTerminal } from './apps/terminal.js?v=20261130b';
+import { renderStore } from './apps/store.js?v=20261130b';
+import { renderEventViewer, renderDiskManager, renderAppearance, renderWinver, logSystemEvent } from './apps/sys_tools.js?v=20261130b';
+import { renderPowerPoint, renderMarkdownStudio, renderConverter } from './apps/mega_pro.js?v=20261130b';
+import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261130b';
+import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261130b';
+import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261130b';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261130b';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261130b';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -260,6 +261,48 @@ const BUILTIN_APPS = {
     singleInstance: true,
     render: (body) => renderConverter(body)
   },
+  eventviewer: {
+    id: 'eventviewer',
+    title: '事件檢視器',
+    icon: 'assets/icons/defender.png',
+    keywords: 'event log viewer 事件 日誌',
+    width: 780,
+    height: 480,
+    singleInstance: true,
+    render: (body) => renderEventViewer(body)
+  },
+  diskmgr: {
+    id: 'diskmgr',
+    title: '磁碟與備份管理',
+    icon: 'assets/icons/disk.png',
+    keywords: 'disk storage backup restore 磁碟 備份 還原',
+    width: 700,
+    height: 520,
+    singleInstance: true,
+    render: (body) => renderDiskManager(body)
+  },
+  appearance: {
+    id: 'appearance',
+    title: '外觀調校與快捷鍵',
+    icon: 'assets/icons/themes.png',
+    keywords: 'font scale radius shortcut 外觀 縮放 圓角 快捷鍵',
+    width: 660,
+    height: 460,
+    singleInstance: true,
+    render: (body) => renderAppearance(body)
+  },
+  winver: {
+    id: 'winver',
+    title: '關於 Windows',
+    icon: 'assets/icons/start.png',
+    keywords: 'winver about version 關於 版本',
+    width: 450,
+    height: 310,
+    minWidth: 400,
+    minHeight: 280,
+    singleInstance: true,
+    render: (body, win) => renderWinver(body, win)
+  },
   run: {
     id: 'run',
     title: '執行',
@@ -290,7 +333,7 @@ const BUILTIN_APPS = {
         const v = inp.value.trim().toLowerCase();
         if (!v) return;
         if (v === 'bsod') { triggerBSOD(); closeWindow(win.id); return; }
-        const aliases = { cmd: 'terminal', winword: 'word', powerpnt: 'powerpoint', ppt: 'powerpoint', regedit: 'regedit', bench: 'benchmark', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
+        const aliases = { cmd: 'terminal', winword: 'word', powerpnt: 'powerpoint', ppt: 'powerpoint', eventvwr: 'eventviewer', diskmgmt: 'diskmgr', winver: 'winver', regedit: 'regedit', bench: 'benchmark', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
         if (aliases[v]) openApp(aliases[v]);
         else if (getApp(v)) openApp(v);
         else if (/^https?:\/\/|\./.test(v)) openApp('chrome', { url: inp.value.trim() });
@@ -307,6 +350,7 @@ const BUILTIN_APPS = {
 export function openApp(appId, opts = {}) {
   const app = getApp(appId);
   if (!app) return;
+  logSystemEvent('Shell', `已啟動應用程式：${app.title} (${app.id})`, '資訊');
   openWindow({
     appId: app.id,
     title: app.title,

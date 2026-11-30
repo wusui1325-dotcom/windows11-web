@@ -1,10 +1,10 @@
-import { t, getLang, onLangChange } from './i18n.js?v=20261130a';
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows, closeWindow } from './wm.js?v=20261130a';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261130a';
-import { setVolume, playClickSound } from './sounds.js?v=20261130a';
-import { ICONS } from './icons.js?v=20261130a';
-import { onSysInfoChange } from './sysinfo.js?v=20261130a';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261130a';
+import { t, getLang, onLangChange } from './i18n.js?v=20261130b';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows, closeWindow } from './wm.js?v=20261130b';
+import { getTheme, setTheme, getPrefs, savePrefs, clearNotifications, triggerPowerAction, showToast, showContextMenu } from './desktop.js?v=20261130b';
+import { setVolume, playClickSound } from './sounds.js?v=20261130b';
+import { ICONS } from './icons.js?v=20261130b';
+import { onSysInfoChange } from './sysinfo.js?v=20261130b';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261130b';
 
 let calDate = new Date();
 let focusMins = 30;
@@ -287,6 +287,41 @@ export function initTaskbar(openApp) {
   document.getElementById('tb-widgets-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('widgets-panel'); };
   document.getElementById('tb-quick-btn').onclick = (e) => { e.stopPropagation(); toggleFlyout('quick-settings'); };
   document.getElementById('tb-clock-btn').onclick = (e) => { e.stopPropagation(); renderCalendar(); toggleFlyout('calendar-panel'); };
+
+  // Win+X Power User Menu (Right-click Start button) & Taskbar Context Menu
+  document.getElementById('tb-start-btn').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeAllFlyouts();
+    showContextMenu(e.clientX, e.clientY - 310, [
+      { icon: ICONS.apps, label: '已安裝的應用程式', action: () => openApp('settings', { tab: 'apps' }) },
+      { icon: ICONS.system, label: '關於 Windows (winver)', action: () => openApp('winver') },
+      { icon: ICONS.shield, label: '事件檢視器', action: () => openApp('eventviewer') },
+      { icon: ICONS.devices, label: '磁碟與備份管理', action: () => openApp('diskmgr') },
+      'sep',
+      { icon: ICONS.terminal, label: '終端機 (系統管理員)', action: () => openApp('terminal') },
+      { icon: ICONS.settings, label: '工作管理員', action: () => openApp('taskmanager') },
+      { icon: ICONS.personalize, label: '外觀調校與快捷鍵', action: () => openApp('appearance') },
+      'sep',
+      { icon: ICONS.forward, label: '執行 (Alt+R)', action: () => openApp('run') },
+      { icon: ICONS.power, label: '鎖定電腦', action: () => triggerPowerAction('lock') }
+    ]);
+  });
+
+  document.getElementById('taskbar').addEventListener('contextmenu', (e) => {
+    if (e.target.closest('#tb-start-btn')) return;
+    e.preventDefault();
+    closeAllFlyouts();
+    const curAlign = getPrefs().taskbarAlign;
+    showContextMenu(e.clientX, e.clientY - 140, [
+      { icon: ICONS.system, label: '工作管理員', action: () => openApp('taskmanager') },
+      { icon: ICONS.settings, label: '工作列設定', action: () => openApp('settings', { tab: 'personalize' }) },
+      { icon: ICONS.apps, label: curAlign === 'center' ? '工作列靠左對齊' : '工作列置中對齊', action: () => savePrefs({ taskbarAlign: curAlign === 'center' ? 'left' : 'center' }) },
+      'sep',
+      { icon: ICONS.home, label: '顯示桌面', action: () => minimizeAllWindows() }
+    ]);
+  });
+
   document.getElementById('tb-show-desktop').onclick = () => { closeAllFlyouts(); minimizeAllWindows(); };
 
   document.getElementById('tb-taskview-btn').onclick = (e) => {

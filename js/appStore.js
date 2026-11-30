@@ -1,7 +1,7 @@
-import { renderFlappy, renderSudoku } from './apps/mega_pro.js?v=20261130a';
-import { renderTetris, renderBreakout, renderPiano, renderGomoku } from './apps/mega_games.js?v=20261130a';
-import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261130a';
-import { renderMinesweeper } from './apps/extras.js?v=20261130a';
+import { renderFlappy, renderSudoku } from './apps/mega_pro.js?v=20261130b';
+import { renderTetris, renderBreakout, renderPiano, renderGomoku } from './apps/mega_games.js?v=20261130b';
+import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261130b';
+import { renderMinesweeper } from './apps/extras.js?v=20261130b';
 // Extensible Windows 11 App Registry & Microsoft Store Package Framework
 const STORE_INSTALLED_KEY = 'win11_wusper_store_apps_v1';
 
