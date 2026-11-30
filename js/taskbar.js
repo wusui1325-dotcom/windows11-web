@@ -1,10 +1,10 @@
-import { t, getLang, onLangChange } from './i18n.js?v=20261128m';
-import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows, closeWindow } from './wm.js?v=20261128m';
-import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261128m';
-import { setVolume, playClickSound } from './sounds.js?v=20261128m';
-import { ICONS } from './icons.js?v=20261128m';
-import { onSysInfoChange } from './sysinfo.js?v=20261128m';
-import { getAllApps, onAppsChange } from './appStore.js?v=20261128m';
+import { t, getLang, onLangChange } from './i18n.js?v=20261130a';
+import { getWindows, getFocusedWindowId, onWindowsChange, restoreAndFocus, minimizeWindow, minimizeAllWindows, closeWindow } from './wm.js?v=20261130a';
+import { getTheme, setTheme, getPrefs, clearNotifications, triggerPowerAction, showToast } from './desktop.js?v=20261130a';
+import { setVolume, playClickSound } from './sounds.js?v=20261130a';
+import { ICONS } from './icons.js?v=20261130a';
+import { onSysInfoChange } from './sysinfo.js?v=20261130a';
+import { getAllApps, onAppsChange } from './appStore.js?v=20261130a';
 
 let calDate = new Date();
 let focusMins = 30;

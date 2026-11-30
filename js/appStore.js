@@ -1,6 +1,7 @@
-import { renderTetris, renderBreakout, renderPiano, renderGomoku } from './apps/mega_games.js?v=20261128m';
-import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261128m';
-import { renderMinesweeper } from './apps/extras.js?v=20261128m';
+import { renderFlappy, renderSudoku } from './apps/mega_pro.js?v=20261130a';
+import { renderTetris, renderBreakout, renderPiano, renderGomoku } from './apps/mega_games.js?v=20261130a';
+import { renderSnake, renderTicTacToe } from './apps/suite.js?v=20261130a';
+import { renderMinesweeper } from './apps/extras.js?v=20261130a';
 // Extensible Windows 11 App Registry & Microsoft Store Package Framework
 const STORE_INSTALLED_KEY = 'win11_wusper_store_apps_v1';
 
@@ -237,6 +238,28 @@ export const STORE_CATALOG = [
     height: 330
   },
   {
+    id: 'webapp-flappy',
+    title: 'Flappy Bird 經典版',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '點擊或空白鍵控制跳躍穿越水管，自動記錄最高分。',
+    nativeType: 'flappy',
+    width: 380,
+    height: 520
+  },
+  {
+    id: 'webapp-sudoku',
+    title: '數獨大師 9×9',
+    category: '遊戲',
+    publisher: 'Wusper Games',
+    icon: 'assets/icons/xbox.png',
+    desc: '經典 9×9 數獨益智遊戲，支援即時檢錯標紅與過關驗證。',
+    nativeType: 'sudoku',
+    width: 400,
+    height: 460
+  },
+  {
     id: 'webapp-photopea',
     title: 'Photopea 影像編輯',
     category: '創作設計',
@@ -326,6 +349,8 @@ function buildWebAppEntry(pkg) {
       if (pkg.nativeType === 'breakout') return renderBreakout(body, win);
       if (pkg.nativeType === 'gomoku') return renderGomoku(body);
       if (pkg.nativeType === 'piano') return renderPiano(body);
+      if (pkg.nativeType === 'flappy') return renderFlappy(body, win);
+      if (pkg.nativeType === 'sudoku') return renderSudoku(body);
       const src = pkg.useProxy ? `/api/proxy?url=${encodeURIComponent(pkg.url)}` : pkg.url;
       body.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:none;background:#fff;" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"></iframe>`;
     }

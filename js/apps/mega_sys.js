@@ -1,6 +1,6 @@
-import { getSysInfo } from '../sysinfo.js?v=20261128m';
-import { getUserProfile, saveUserProfile } from '../oobe.js?v=20261128m';
-import { getTheme, setTheme, showToast } from '../desktop.js?v=20261128m';
+import { getSysInfo } from '../sysinfo.js?v=20261130a';
+import { getUserProfile, saveUserProfile } from '../oobe.js?v=20261130a';
+import { getTheme, setTheme, showToast } from '../desktop.js?v=20261130a';
 
 // ============================================================
 // 1. DEVTOYS (Developer Swiss-Army Knife: JSON, Base64, UUID, Password, Color, QR)

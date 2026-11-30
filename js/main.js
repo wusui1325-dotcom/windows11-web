@@ -1,21 +1,22 @@
-import { runBootSequence, getUserProfile } from './oobe.js?v=20261128m';
-import { openWindow, closeWindow, getFocusedWindowId } from './wm.js?v=20261128m';
-import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261128m';
-import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261128m';
-import { initSysInfo } from './sysinfo.js?v=20261128m';
-import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261128m';
-import { renderChrome } from './apps/chrome.js?v=20261128m';
-import { renderExplorer } from './apps/explorer.js?v=20261128m';
-import { renderSettings } from './apps/settings.js?v=20261128m';
-import { renderNotepad } from './apps/notepad.js?v=20261128m';
-import { renderCalculator } from './apps/calculator.js?v=20261128m';
-import { renderTerminal } from './apps/terminal.js?v=20261128m';
-import { renderStore } from './apps/store.js?v=20261128m';
-import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261128m';
-import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261128m';
-import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261128m';
-import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261128m';
-import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261128m';
+import { runBootSequence, getUserProfile } from './oobe.js?v=20261130a';
+import { openWindow, closeWindow, getFocusedWindowId, getWindows, restoreAndFocus } from './wm.js?v=20261130a';
+import { initDesktop, showLockScreen, showToast } from './desktop.js?v=20261130a';
+import { initTaskbar, closeAllFlyouts } from './taskbar.js?v=20261130a';
+import { initSysInfo } from './sysinfo.js?v=20261130a';
+import { registerBuiltinApps, getApp, getAllApps, installStoreApp, uninstallStoreApp } from './appStore.js?v=20261130a';
+import { renderChrome } from './apps/chrome.js?v=20261130a';
+import { renderExplorer } from './apps/explorer.js?v=20261130a';
+import { renderSettings } from './apps/settings.js?v=20261130a';
+import { renderNotepad } from './apps/notepad.js?v=20261130a';
+import { renderCalculator } from './apps/calculator.js?v=20261130a';
+import { renderTerminal } from './apps/terminal.js?v=20261130a';
+import { renderStore } from './apps/store.js?v=20261130a';
+import { renderPowerPoint, renderMarkdownStudio, renderConverter } from './apps/mega_pro.js?v=20261130a';
+import { renderWord, renderExcel, renderToDo } from './apps/mega_office.js?v=20261130a';
+import { renderDevToys, renderRegedit, renderBenchmark } from './apps/mega_sys.js?v=20261130a';
+import { renderCamera, renderWeather, renderVoiceRecorder, triggerBSOD } from './apps/suite.js?v=20261130a';
+import { renderMediaPlayer, renderStickyNotes } from './apps/extras.js?v=20261130a';
+import { renderPaint, renderPhotos, renderClock, renderTaskManager } from './apps/tools.js?v=20261130a';
 
 const BUILTIN_APPS = {
   chrome: {
@@ -231,6 +232,34 @@ const BUILTIN_APPS = {
     singleInstance: true,
     render: (body) => renderBenchmark(body)
   },
+  powerpoint: {
+    id: 'powerpoint',
+    title: 'PowerPoint',
+    icon: 'assets/icons/powerpoint.png',
+    keywords: 'ppt slides presentation 簡報 投影片',
+    width: 920,
+    height: 600,
+    render: (body) => renderPowerPoint(body)
+  },
+  markdown: {
+    id: 'markdown',
+    title: 'Markdown Studio',
+    icon: 'assets/icons/notepad.png',
+    keywords: 'markdown md editor preview 編輯器',
+    width: 880,
+    height: 560,
+    render: (body) => renderMarkdownStudio(body)
+  },
+  converter: {
+    id: 'converter',
+    title: '單位換算與測速',
+    icon: 'assets/icons/calculator.png',
+    keywords: 'unit currency speedtest ping 換算 匯率 測速',
+    width: 560,
+    height: 460,
+    singleInstance: true,
+    render: (body) => renderConverter(body)
+  },
   run: {
     id: 'run',
     title: '執行',
@@ -261,7 +290,7 @@ const BUILTIN_APPS = {
         const v = inp.value.trim().toLowerCase();
         if (!v) return;
         if (v === 'bsod') { triggerBSOD(); closeWindow(win.id); return; }
-        const aliases = { cmd: 'terminal', winword: 'word', regedit: 'regedit', bench: 'benchmark', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
+        const aliases = { cmd: 'terminal', winword: 'word', powerpnt: 'powerpoint', ppt: 'powerpoint', regedit: 'regedit', bench: 'benchmark', powershell: 'terminal', pwsh: 'terminal', calc: 'calculator', mspaint: 'paint', taskmgr: 'taskmanager', 'ms-settings:': 'settings' };
         if (aliases[v]) openApp(aliases[v]);
         else if (getApp(v)) openApp(v);
         else if (/^https?:\/\/|\./.test(v)) openApp('chrome', { url: inp.value.trim() });
@@ -300,6 +329,37 @@ initDesktop(openApp);
 initTaskbar(openApp);
 initSysInfo();
 
+
+// Clipboard History (Alt+V) & Quick Window Switcher (Alt+Tab)
+const clipHistory = ['https://windows.wusper.com', 'python3 -c "print(sum(range(101)))"'];
+document.addEventListener('copy', () => {
+  const sel = window.getSelection()?.toString()?.trim();
+  if (sel && !clipHistory.includes(sel)) { clipHistory.unshift(sel); if (clipHistory.length > 15) clipHistory.pop(); }
+});
+
+function showClipboardPopup() {
+  const existing = document.getElementById('win11-clip-popup');
+  if (existing) { existing.remove(); return; }
+  const el = document.createElement('div');
+  el.id = 'win11-clip-popup';
+  el.style.cssText = 'position:fixed;right:24px;bottom:64px;width:300px;max-height:360px;overflow-y:auto;background:var(--bg-acrylic-strong);backdrop-filter:blur(36px);border:1px solid var(--border-flyout);border-radius:10px;box-shadow:var(--shadow-flyout);padding:12px;z-index:8200;';
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:600;font-size:13px;"><span>剪貼簿歷史 (Alt+V)</span><button id="cl-x" style="border:none;background:none;cursor:pointer;font-size:15px;">×</button></div>` +
+    clipHistory.map(txt => `<button class="set-card" style="width:100%;text-align:left;cursor:pointer;margin-bottom:6px;padding:8px 10px;font-size:12px;word-break:break-all;" type="button">${txt.slice(0, 120)}</button>`).join('');
+  el.querySelector('#cl-x').onclick = () => el.remove();
+  el.querySelectorAll('.set-card').forEach((b, i) => {
+    b.onclick = () => { navigator.clipboard?.writeText(clipHistory[i]).catch(() => {}); showToast('剪貼簿', '已複製選取的內容。'); el.remove(); };
+  });
+  document.body.appendChild(el);
+}
+
+let altTabIdx = 0;
+function cycleWindow() {
+  const wins = getWindows();
+  if (wins.length < 2) return;
+  altTabIdx = (altTabIdx + 1) % wins.length;
+  restoreAndFocus(wins[altTabIdx].id);
+}
+
 // Global Keyboard Shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -307,6 +367,12 @@ document.addEventListener('keydown', (e) => {
   } else if (e.altKey && e.key.toLowerCase() === 's') {
     e.preventDefault();
     document.getElementById('tb-start-btn')?.click();
+  } else if (e.altKey && e.key.toLowerCase() === 'v') {
+    e.preventDefault();
+    showClipboardPopup();
+  } else if (e.altKey && e.key === 'Tab') {
+    e.preventDefault();
+    cycleWindow();
   } else if (e.altKey && e.key.toLowerCase() === 'r') {
     e.preventDefault();
     openApp('run');
